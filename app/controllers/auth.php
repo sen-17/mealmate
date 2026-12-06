@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../models/UserModel.php';
+require_once __DIR__ . '/../helpers/mailer.php';
 
 $page = $_GET['page'] ?? 'login';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -126,7 +127,7 @@ switch ($page) {
             } else {
                 $user = findUserByEmail($email);
                 if (!$user) {
-                    $errors['email'] = 'Email tidak ditemukan pada sistem.';
+                    $errors['email'] = 'Email tidak terdaftar.';
                 }
             }
 
@@ -134,15 +135,20 @@ switch ($page) {
                 redirectWithErrors('index.php?page=forgot-password', $errors, ['email' => $email]);
             }
 
-            $token = bin2hex(random_bytes(16));
-            $_SESSION['password_reset'] = [
-                'user_id' => (int) $user['user_id'],
-                'email' => $user['email'],
-                'token' => $token,
-                'expires' => time() + 900, // 15 menit
-            ];
+            $rawToken = bin2hex(random_bytes(32));
+            savePasswordResetToken((int) $user['user_id'], $rawToken, 900);
 
-            redirect('index.php?page=reset-password&token=' . urlencode($token));
+            $resetLink = buildAppBaseUrl() . '/index.php?page=reset-password&token=' . urlencode($rawToken);
+            $mailResult = sendPasswordResetEmail($user['email'], $user['name'], $resetLink);
+
+            if (!$mailResult['ok']) {
+                clearPasswordResetToken((int) $user['user_id']);
+                setFlash('danger', $mailResult['message']);
+                redirect('index.php?page=forgot-password');
+            }
+
+            setFlash('success', 'Tautan pemulihan kata sandi telah dikirim ke ' . $user['email'] . '. Tautan berlaku 15 menit dan hanya dapat digunakan satu kali.');
+            redirect('index.php?page=forgot-password');
         }
 
         render('auth/forgot_password', [
@@ -156,17 +162,11 @@ switch ($page) {
     case 'reset-password':
         requireGuest();
 
-        $token = $_GET['token'] ?? ($_POST['token'] ?? '');
-        $resetSession = $_SESSION['password_reset'] ?? null;
+        $token = trim((string) ($_GET['token'] ?? ($_POST['token'] ?? '')));
+        $user = ($token !== '') ? findUserByValidResetToken($token) : null;
 
-        if (
-            !$resetSession ||
-            empty($token) ||
-            !hash_equals($resetSession['token'], $token) ||
-            time() > (int) $resetSession['expires']
-        ) {
-            unset($_SESSION['password_reset']);
-            setFlash('warning', 'Tautan pemulihan kata sandi tidak valid atau telah kedaluwarsa. Silakan masukkan kembali email Anda.');
+        if (!$user) {
+            setFlash('warning', 'Tautan pemulihan kata sandi tidak valid atau telah kedaluwarsa. Silakan kirim ulang tautan reset.');
             redirect('index.php?page=forgot-password');
         }
 
@@ -175,17 +175,12 @@ switch ($page) {
             $confirmPassword = $_POST['confirm_password'] ?? '';
             $errors = [];
 
-            $user = findUserById((int) $resetSession['user_id']);
-            if (!$user) {
-                unset($_SESSION['password_reset']);
-                setFlash('danger', 'Akun pengguna tidak ditemukan.');
-                redirect('index.php?page=forgot-password');
-            }
-
             if ($password === '') {
                 $errors['password'] = 'Password baru wajib diisi.';
             } elseif (strlen($password) < 8) {
                 $errors['password'] = 'Password baru minimal 8 karakter.';
+            } elseif (strlen($password) > 72) {
+                $errors['password'] = 'Password baru maksimal 72 karakter.';
             } elseif (password_verify($password, $user['password'])) {
                 $errors['password'] = 'Password baru harus berbeda dari password yang digunakan sebelumnya.';
             }
@@ -201,7 +196,6 @@ switch ($page) {
             }
 
             updateUserPassword((int) $user['user_id'], $password);
-            unset($_SESSION['password_reset']);
             setFlash('success', 'Kata sandi Anda berhasil diperbarui! Silakan login dengan kata sandi baru.');
             redirect('index.php?page=login');
         }
@@ -209,7 +203,7 @@ switch ($page) {
         render('auth/reset_password', [
             'title' => 'Buat Kata Sandi Baru - MealMate',
             'token' => $token,
-            'email' => $resetSession['email'],
+            'email' => $user['email'],
             'errors' => getValidationErrors(),
         ], 'auth');
         break;

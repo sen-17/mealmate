@@ -1,4 +1,4 @@
-<?php 
+<?php
 
 return [
     'host' => '127.0.0.1',
@@ -6,5 +6,9 @@ return [
     'dbname' => 'mealmate',
     'user' => 'root',
     'pass' => '',
-    'charset' => 'utf8mb4'
+    'charset' => 'utf8mb4',
+    'brevo_api_key' => '',
+    'mail_from_email' => '',
+    'mail_from_name' => 'MealMate Catering',
+    'app_url' => '',
 ];

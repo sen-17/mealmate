@@ -3,6 +3,7 @@ require_once __DIR__ . '/../models/OrderModel.php';
 require_once __DIR__ . '/../helpers/upload.php';
 
 requireRole('Pelanggan');
+autoCompleteExpiredOrders();
 
 $currentUserId = (int) $_SESSION['user_id'];
 
@@ -22,9 +23,17 @@ if (!$order) {
 }
 
 $detailUrl = 'index.php?page=order-detail&id=' . $orderId;
+$isFirstPayment = ($order['status'] === 'Belum Dibayar' && empty($order['payment_id']));
+$isRejectedOrder = ($order['status'] === 'Ditolak');
+$isBeforeStartDate = (date('Y-m-d') < (string) $order['start_date']);
+$canReupload = ($isRejectedOrder && $isBeforeStartDate);
 
-if ($order['status'] !== 'Belum Dibayar' || !empty($order['payment_id'])) {
-    setFlash('warning', 'Pesanan ini tidak dapat dibayar. Bukti pembayaran sudah dikirim atau status pesanan telah berubah.');
+if (!$isFirstPayment && !$canReupload) {
+    if ($isRejectedOrder && !$isBeforeStartDate) {
+        setFlash('warning', 'Tanggal mulai langganan sudah terlewati sehingga bukti pembayaran tidak dapat diunggah ulang. Silakan buat pesanan baru.');
+    } else {
+        setFlash('warning', 'Pesanan ini tidak dapat dibayar. Bukti pembayaran sudah dikirim atau status pesanan telah berubah.');
+    }
     redirect($detailUrl);
 }
 
@@ -50,13 +59,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $result = createOrderPayment($orderId, $currentUserId, $upload['filename']);
 
     if (!$result['ok']) {
-        // buang berkas yang sudah terunggah ketika transaksi gagal 
         @unlink(__DIR__ . '/../../public/assets/img/' . $upload['filename']);
         setFlash('danger', $result['message']);
         redirect($detailUrl);
     }
 
-    setFlash('success', 'Bukti pembayaran berhasil dikirim. Pesanan Anda sedang menunggu verifikasi admin.');
+    $successMsg = !empty($result['reupload'])
+        ? 'Bukti pembayaran baru berhasil diunggah ulang. Pesanan Anda kembali menunggu verifikasi admin.'
+        : 'Bukti pembayaran berhasil dikirim. Pesanan Anda sedang menunggu verifikasi admin.';
+    setFlash('success', $successMsg);
     redirect($detailUrl);
 }
 
@@ -80,7 +91,7 @@ $maxUploadBytes = 2097152; // 2 MB
 $maxUploadMb = round($maxUploadBytes / 1048576, 1);
 
 render('customer/payment', [
-    'title' => 'Pembayaran Pesanan - MealMate',
+    'title' => $canReupload ? 'Unggah Ulang Bukti Bayar - MealMate' : 'Pembayaran Pesanan - MealMate',
     'page' => 'payment',
     'hideFooter' => true,
     'order' => $order,
@@ -90,5 +101,7 @@ render('customer/payment', [
     'bankLogoUrl' => $bankLogoUrl,
     'maxUploadBytes' => $maxUploadBytes,
     'maxUploadMb' => $maxUploadMb,
+    'isReupload' => $canReupload,
+    'rejectionReason' => (string) ($order['rejection_reason'] ?? ''),
     'errors' => getValidationErrors(),
 ]);

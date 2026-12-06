@@ -5,7 +5,9 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255) NOT NULL,
     phone_number VARCHAR(15),
     address TEXT,
-    role ENUM('Admin', 'Pelanggan') NOT NULL DEFAULT 'Pelanggan'
+    role ENUM('Admin', 'Pelanggan') NOT NULL DEFAULT 'Pelanggan',
+    reset_token VARCHAR(64) NULL,
+    reset_expires_at DATETIME NULL
 );
 
 CREATE TABLE IF NOT EXISTS menus (

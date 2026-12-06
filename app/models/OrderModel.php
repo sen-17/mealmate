@@ -264,28 +264,35 @@ function createOrderPayment(int $orderId, int $userId, string $proofFilename): a
     try {
         $pdo->beginTransaction();
 
-        // kunci pesanan agar klik ganda / dua tab engga membuat dua payment
         $stmtLock = $pdo->prepare(
-            "SELECT status FROM orders WHERE order_id = :oid AND user_id = :uid FOR UPDATE"
+            "SELECT status, start_date FROM orders WHERE order_id = :oid AND user_id = :uid FOR UPDATE"
         );
         $stmtLock->execute(['oid' => $orderId, 'uid' => $userId]);
-        $status = $stmtLock->fetchColumn();
+        $orderRow = $stmtLock->fetch();
 
-        if ($status === false) {
+        if (!$orderRow) {
             $pdo->rollBack();
             return ['ok' => false, 'message' => 'Pesanan tidak ditemukan.'];
         }
 
-        if ($status !== 'Belum Dibayar') {
+        $status = (string) $orderRow['status'];
+        $startDate = (string) $orderRow['start_date'];
+
+        if ($status === 'Belum Dibayar') {
+            $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM payments WHERE order_id = :oid");
+            $stmtCheck->execute(['oid' => $orderId]);
+            if ((int) $stmtCheck->fetchColumn() > 0) {
+                $pdo->rollBack();
+                return ['ok' => false, 'message' => 'Bukti pembayaran untuk pesanan ini sudah dikirim.'];
+            }
+        } elseif ($status === 'Ditolak') {
+            if (date('Y-m-d') >= $startDate) {
+                $pdo->rollBack();
+                return ['ok' => false, 'message' => 'Tanggal mulai langganan sudah terlewati sehingga bukti pembayaran tidak dapat diunggah ulang.'];
+            }
+        } else {
             $pdo->rollBack();
             return ['ok' => false, 'message' => 'Pesanan ini tidak dapat dibayar. Status pesanan telah berubah.'];
-        }
-
-        $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM payments WHERE order_id = :oid");
-        $stmtCheck->execute(['oid' => $orderId]);
-        if ((int) $stmtCheck->fetchColumn() > 0) {
-            $pdo->rollBack();
-            return ['ok' => false, 'message' => 'Bukti pembayaran untuk pesanan ini sudah dikirim.'];
         }
 
         $stmtPay = $pdo->prepare("INSERT INTO payments (order_id, payment_proof) VALUES (:oid, :proof)");
@@ -293,9 +300,9 @@ function createOrderPayment(int $orderId, int $userId, string $proofFilename): a
 
         $stmtOrd = $pdo->prepare(
             "UPDATE orders SET status = 'Menunggu Verifikasi'
-             WHERE order_id = :oid AND user_id = :uid AND status = 'Belum Dibayar'"
+             WHERE order_id = :oid AND user_id = :uid AND status = :prev_status"
         );
-        $stmtOrd->execute(['oid' => $orderId, 'uid' => $userId]);
+        $stmtOrd->execute(['oid' => $orderId, 'uid' => $userId, 'prev_status' => $status]);
 
         if ($stmtOrd->rowCount() !== 1) {
             $pdo->rollBack();
@@ -303,7 +310,7 @@ function createOrderPayment(int $orderId, int $userId, string $proofFilename): a
         }
 
         $pdo->commit();
-        return ['ok' => true];
+        return ['ok' => true, 'reupload' => ($status === 'Ditolak')];
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
@@ -385,7 +392,28 @@ function updateOrderStatusByAdmin(int $orderId, string $newStatus): array {
     return ['ok' => true];
 }
 
+function autoCancelExpiredUnpaidOrders(): int {
+    static $synced = false;
+    if ($synced) {
+        return 0;
+    }
+    $synced = true;
+
+    $pdo = getDBConnection();
+    $stmt = $pdo->prepare(
+        "UPDATE orders
+         SET status = 'Dibatalkan'
+         WHERE status = 'Belum Dibayar'
+           AND created_at <= DATE_SUB(NOW(), INTERVAL 24 HOUR)"
+    );
+    $stmt->execute();
+
+    return $stmt->rowCount();
+}
+
 function autoCompleteExpiredOrders(): int {
+    autoCancelExpiredUnpaidOrders();
+
     static $synced = false;
     if ($synced) {
         return 0;
@@ -429,4 +457,69 @@ function autoCompleteExpiredOrders(): int {
     $updateStmt->execute($expiredIds);
 
     return $updateStmt->rowCount();
+}
+
+function getDailyDeliveries(string $date, string $slotFilter = 'Semua', string $search = ''): array {
+    $pdo = getDBConnection();
+    $dayOfWeek = (int) (new DateTimeImmutable($date))->format('N');
+    $isWeekend = ($dayOfWeek >= 6);
+
+    $params = ['target_date' => $date, 'menu_date' => $date];
+    $where = "WHERE o.status = 'Aktif' AND o.start_date <= :target_date";
+
+    if (in_array($slotFilter, ['Pagi', 'Siang', 'Malam'], true)) {
+        $where .= " AND o.slot = :slot_filter";
+        $params['slot_filter'] = $slotFilter;
+    }
+
+    $q = trim($search);
+    if ($q !== '') {
+        $cleanId = preg_replace('/^#?(?:ORD)?-?/i', '', $q);
+        if ($cleanId !== '' && ctype_digit($cleanId)) {
+            $where .= " AND (o.order_id = :q_id OR u.name LIKE :q1 OR o.delivery_address LIKE :q2 OR COALESCE(o.notes, '') LIKE :q3 OR COALESCE(m.menu_name, '') LIKE :q4)";
+            $params['q_id'] = (int) $cleanId;
+        } else {
+            $where .= " AND (u.name LIKE :q1 OR o.delivery_address LIKE :q2 OR COALESCE(o.notes, '') LIKE :q3 OR COALESCE(m.menu_name, '') LIKE :q4)";
+        }
+        $like = '%' . $q . '%';
+        $params['q1'] = $like;
+        $params['q2'] = $like;
+        $params['q3'] = $like;
+        $params['q4'] = $like;
+    }
+
+    $stmt = $pdo->prepare(
+        "SELECT o.order_id, o.start_date, o.slot, o.delivery_address, o.notes,
+                u.user_id, u.name AS customer_name, u.phone_number AS customer_phone,
+                p.package_name, p.duration_days, p.applicable_days,
+                m.menu_id, m.menu_name, m.image AS menu_image
+         FROM orders o
+         JOIN users u ON u.user_id = o.user_id
+         JOIN packages p ON p.package_id = o.package_id
+         LEFT JOIN daily_menus dm ON dm.`date` = :menu_date AND dm.slot = o.slot
+         LEFT JOIN menus m ON m.menu_id = dm.menu_id
+         {$where}
+         ORDER BY FIELD(o.slot, 'Pagi', 'Siang', 'Malam') ASC, o.order_id ASC"
+    );
+    $stmt->execute($params);
+    $rows = $stmt->fetchAll();
+
+    $deliveries = [];
+    foreach ($rows as $row) {
+        if ($isWeekend && $row['applicable_days'] === 'Senin-Jumat') {
+            continue;
+        }
+        $endDate = calculateOrderEndDate(
+            $row['start_date'],
+            (int) $row['duration_days'],
+            $row['applicable_days']
+        );
+        if ($date > $endDate) {
+            continue;
+        }
+        $row['end_date'] = $endDate;
+        $deliveries[] = $row;
+    }
+
+    return $deliveries;
 }
