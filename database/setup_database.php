@@ -32,6 +32,22 @@ try {
              NOT NULL DEFAULT 'Belum Dibayar'"
         );
 
+        $userResetCols = [
+            'reset_token' => 'VARCHAR(64) NULL',
+            'reset_expires_at' => 'DATETIME NULL',
+        ];
+        foreach ($userResetCols as $colName => $colDef) {
+            $stmtCol = $pdo->prepare(
+                "SELECT COUNT(*) FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = :db AND TABLE_NAME = 'users' AND COLUMN_NAME = :col"
+            );
+            $stmtCol->execute(['db' => $dbName, 'col' => $colName]);
+            if ((int) $stmtCol->fetchColumn() === 0) {
+                $pdo->exec("ALTER TABLE users ADD COLUMN {$colName} {$colDef}");
+                echo "Kolom users.{$colName} ditambahkan.\n";
+            }
+        }
+
         // cegah ulasan ganda (order_id, menu_id)
         $stmtIdx = $pdo->prepare(
             "SELECT COUNT(*) FROM information_schema.STATISTICS

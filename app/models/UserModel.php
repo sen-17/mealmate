@@ -73,11 +73,57 @@ function createCustomerUser(string $name, string $email, string $phone, string $
 
 function updateUserPassword(int $userId, string $newRawPassword): bool {
     $pdo = getDBConnection();
-    $stmt = $pdo->prepare("UPDATE users SET password = :password WHERE user_id = :id");
+    $stmt = $pdo->prepare(
+        "UPDATE users
+         SET password = :password, reset_token = NULL, reset_expires_at = NULL
+         WHERE user_id = :id"
+    );
     return $stmt->execute([
         'id' => $userId,
         'password' => password_hash($newRawPassword, PASSWORD_DEFAULT),
     ]);
+}
+
+function savePasswordResetToken(int $userId, string $rawToken, int $ttlSeconds = 900): bool {
+    $pdo = getDBConnection();
+    $tokenHash = hash('sha256', $rawToken);
+    $stmt = $pdo->prepare(
+        "UPDATE users
+         SET reset_token = :token_hash, reset_expires_at = DATE_ADD(NOW(), INTERVAL :ttl SECOND)
+         WHERE user_id = :id"
+    );
+    $stmt->bindValue(':token_hash', $tokenHash, PDO::PARAM_STR);
+    $stmt->bindValue(':ttl', $ttlSeconds, PDO::PARAM_INT);
+    $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
+    return $stmt->execute();
+}
+
+function findUserByValidResetToken(string $rawToken): ?array {
+    $cleanToken = trim($rawToken);
+    if ($cleanToken === '') {
+        return null;
+    }
+    $pdo = getDBConnection();
+    $tokenHash = hash('sha256', $cleanToken);
+    $stmt = $pdo->prepare(
+        "SELECT * FROM users
+         WHERE reset_token = :token_hash
+           AND reset_expires_at IS NOT NULL
+           AND reset_expires_at >= NOW()
+         LIMIT 1"
+    );
+    $stmt->execute(['token_hash' => $tokenHash]);
+    return $stmt->fetch() ?: null;
+}
+
+function clearPasswordResetToken(int $userId): bool {
+    $pdo = getDBConnection();
+    $stmt = $pdo->prepare(
+        "UPDATE users
+         SET reset_token = NULL, reset_expires_at = NULL
+         WHERE user_id = :id"
+    );
+    return $stmt->execute(['id' => $userId]);
 }
 
 function updateCustomerProfile(int $userId, string $name, string $email, string $phone, ?string $address): bool {

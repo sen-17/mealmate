@@ -6,9 +6,9 @@
                 <div>
                     <span class="payment-badge d-inline-flex align-items-center gap-1 mb-2">
                         <i class="bi bi-credit-card"></i>
-                        <span>Pembayaran</span>
+                        <span><?= !empty($isReupload) ? 'Unggah Ulang Bukti' : 'Pembayaran' ?></span>
                     </span>
-                    <h1 class="payment-title mb-1">Selesaikan Pembayaran</h1>
+                    <h1 class="payment-title mb-1"><?= !empty($isReupload) ? 'Unggah Ulang Bukti Bayar' : 'Selesaikan Pembayaran' ?></h1>
                     <p class="payment-subtitle mb-1">
                         Lakukan pembayaran sesuai detail di bawah ini,<br class="d-none d-sm-inline">
                         lalu unggah bukti pembayaran Anda.
@@ -17,6 +17,16 @@
                 </div>
                 <img src="./assets/svg/payment-illustration.svg" alt="" class="payment-illustration-img flex-shrink-0 d-none d-sm-block">
             </div>
+
+            <?php if (!empty($isReupload) && !empty($rejectionReason)): ?>
+                <div class="alert alert-danger d-flex align-items-start gap-2 rounded-3 py-2 px-3 small mb-3" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0"></i>
+                    <div>
+                        <strong>Alasan Penolakan Sebelumnya:</strong><br>
+                        <?= escape($rejectionReason) ?>
+                    </div>
+                </div>
+            <?php endif; ?>
 
             <div class="payment-total-box mb-3">
                 <div class="payment-total-label">Total Pembayaran</div>

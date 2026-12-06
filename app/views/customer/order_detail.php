@@ -3,6 +3,7 @@ $orderCode = '#ORD-' . str_pad((string) $order['order_id'], 3, '0', STR_PAD_LEFT
 $packageImg = !empty($order['package_image']) ? './assets/img/' . $order['package_image'] : './assets/img/home-package-card-placeholder.webp';
 $status = $order['status'];
 $isUnpaid = ($status === 'Belum Dibayar' && empty($order['payment_id']));
+$canReuploadProof = ($status === 'Ditolak' && date('Y-m-d') < (string) $order['start_date']);
 
 $slotTimeMap = [
     'Pagi' => '06.00 - 09.00 WIB',
@@ -16,7 +17,7 @@ $statusBannerMap = [
         'theme' => 'unpaid',
         'icon' => 'bi-wallet2',
         'title' => 'Belum Dibayar',
-        'desc' => 'Pesanan Anda berhasil disimpan. Silakan lakukan pembayaran dan unggah bukti transfer agar pesanan dapat diproses.',
+        'desc' => 'Pesanan Anda berhasil disimpan. Selesaikan pembayaran dan unggah bukti transfer dalam 24 jam agar pesanan tidak dibatalkan otomatis.',
     ],
     'Menunggu Verifikasi' => [
         'theme' => 'pending',
@@ -40,7 +41,9 @@ $statusBannerMap = [
         'theme' => 'rejected',
         'icon' => 'bi-exclamation-triangle',
         'title' => 'Ditolak',
-        'desc' => 'Bukti pembayaran Anda ditolak oleh Admin. Silakan periksa catatan penolakan di bawah dan buat pesanan baru.',
+        'desc' => $canReuploadProof
+            ? 'Bukti pembayaran Anda ditolak oleh Admin. Periksa alasan penolakan di bawah dan unggah ulang bukti pembayaran yang sesuai sebelum tanggal mulai langganan.'
+            : 'Bukti pembayaran Anda ditolak dan tanggal mulai langganan telah terlewati. Silakan buat pesanan baru atau hubungi Admin apabila diperlukan pengembalian dana.',
     ],
     'Dibatalkan' => [
         'theme' => 'cancelled',
@@ -183,11 +186,22 @@ $backUrl = file_exists(__DIR__ . '/../../controllers/orders.php') ? 'index.php?p
                         </a>
                     </div>
                 <?php elseif ($status === 'Ditolak'): ?>
-                    <div class="mt-3">
-                        <a href="index.php?page=checkout&package_id=<?= (int) $order['package_id'] ?>" class="btn checkout-submit-btn w-100 d-flex align-items-center justify-content-center gap-2">
-                            <i class="bi bi-arrow-repeat"></i>
-                            <span>Pesan Ulang Paket Ini</span>
-                        </a>
+                    <div class="d-flex flex-column flex-sm-row gap-2 mt-3">
+                        <?php if ($canReuploadProof): ?>
+                            <a href="index.php?page=payment&order_id=<?= (int) $order['order_id'] ?>" class="btn checkout-submit-btn flex-grow-1 d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-upload"></i>
+                                <span>Unggah Ulang Bukti Bayar</span>
+                            </a>
+                            <a href="index.php?page=checkout&package_id=<?= (int) $order['package_id'] ?>" class="btn btn-outline-success rounded-3 px-4 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-arrow-repeat"></i>
+                                <span>Pesan Ulang</span>
+                            </a>
+                        <?php else: ?>
+                            <a href="index.php?page=checkout&package_id=<?= (int) $order['package_id'] ?>" class="btn checkout-submit-btn w-100 d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-arrow-repeat"></i>
+                                <span>Pesan Ulang Paket Ini</span>
+                            </a>
+                        <?php endif; ?>
                     </div>
                 <?php elseif ($status === 'Selesai' && $hasReviews): ?>
                     <div class="mt-3">

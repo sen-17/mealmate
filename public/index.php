@@ -30,6 +30,7 @@ $routeMap = [
     'admin-dashboard' => $controllersDir . 'admin_dashboard.php',
     'admin-menus' => $controllersDir . 'admin_menus.php',
     'admin-schedules' => $controllersDir . 'admin_schedules.php',
+    'admin-deliveries' => $controllersDir . 'admin_deliveries.php',
     'admin-packages' => $controllersDir . 'admin_packages.php',
     'admin-orders' => $controllersDir . 'admin_orders.php',
     'admin-order-detail' => $controllersDir . 'admin_order_detail.php',

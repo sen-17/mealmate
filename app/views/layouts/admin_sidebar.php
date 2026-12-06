@@ -11,6 +11,7 @@ $navGroups = [
     ],
     'OPERASIONAL & TRANSAKSI' => [
         ['page' => 'admin-schedules', 'icon' => 'bi-calendar3', 'label' => 'Jadwal Menu', 'match' => ['admin-schedules']],
+        ['page' => 'admin-deliveries', 'icon' => 'bi-truck', 'label' => 'Pengantaran Harian', 'match' => ['admin-deliveries']],
         ['page' => 'admin-orders', 'icon' => 'bi-credit-card', 'label' => 'Pesanan & Pembayaran', 'match' => ['admin-orders', 'admin-order-detail']],
         ['page' => 'admin-customers', 'icon' => 'bi-people', 'label' => 'Data Pelanggan', 'match' => ['admin-customers']],
     ],
