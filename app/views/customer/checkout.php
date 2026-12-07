@@ -62,6 +62,7 @@ $slotOptions = [
                                 min="<?= htmlspecialchars($minStartDate) ?>"
                                 data-duration-days="<?= (int) $package['duration_days'] ?>"
                                 data-applicable-days="<?= htmlspecialchars($package['applicable_days']) ?>"
+                                data-package-id="<?= (int) $package['package_id'] ?>"
                                 required
                             >
                             <?php if (isset($errors['start_date'])): ?>
@@ -85,14 +86,33 @@ $slotOptions = [
                                 required
                             >
                                 <?php foreach ($slotOptions as $slotVal => $slotLabel): ?>
-                                    <option value="<?= htmlspecialchars($slotVal) ?>" <?= $selectedSlot === $slotVal ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($slotLabel) ?>
+                                    <?php
+                                    $availInfo = $slotAvailability[$slotVal] ?? null;
+                                    $isFull = ($availInfo !== null && empty($availInfo['available']));
+                                    $suffix = '';
+                                    if ($availInfo !== null) {
+                                        $suffix = $availInfo['available']
+                                            ? ' - Sisa ' . (int) $availInfo['min_remaining'] . ' porsi'
+                                            : ' - Penuh (0 porsi)';
+                                    }
+                                    ?>
+                                    <option
+                                        value="<?= htmlspecialchars($slotVal) ?>"
+                                        data-base-label="<?= htmlspecialchars($slotLabel) ?>"
+                                        <?= ($selectedSlot === $slotVal && !$isFull) ? 'selected' : '' ?>
+                                        <?= $isFull ? 'disabled' : '' ?>
+                                    >
+                                        <?= htmlspecialchars($slotLabel . $suffix) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
                             <?php if (isset($errors['slot'])): ?>
                                 <div class="invalid-feedback d-block"><?= htmlspecialchars($errors['slot']) ?></div>
                             <?php endif; ?>
+                            <div id="slotAvailabilityBox"
+                                 class="checkout-quota-box mt-2 d-none"
+                                 data-initial-availability="<?= htmlspecialchars(json_encode($slotAvailability ?? []), ENT_QUOTES) ?>">
+                            </div>
                         </div>
 
                         <div class="mb-3">

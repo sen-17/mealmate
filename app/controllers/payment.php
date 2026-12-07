@@ -32,6 +32,20 @@ $isFirstPayment = ($order['status'] === 'Belum Dibayar' && empty($order['payment
 $isRejectedOrder = ($order['status'] === 'Ditolak');
 $canReupload = ($isRejectedOrder && $isBeforeStartDate);
 
+if ($canReupload) {
+    $reuploadCapCheck = checkSlotCapacityForOrder(
+        (string) $order['start_date'],
+        (int) $order['duration_days'],
+        (string) $order['applicable_days'],
+        (string) $order['slot'],
+        $orderId
+    );
+    if (!$reuploadCapCheck['available']) {
+        setFlash('warning', $reuploadCapCheck['message']);
+        redirect($detailUrl);
+    }
+}
+
 if (!$isFirstPayment && !$canReupload) {
     if ($isRejectedOrder && !$isBeforeStartDate) {
         setFlash('warning', 'Tanggal mulai langganan sudah terlewati sehingga bukti pembayaran tidak dapat diunggah ulang. Silakan buat pesanan baru.');

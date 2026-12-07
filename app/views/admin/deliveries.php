@@ -64,22 +64,22 @@ $buildDeliveryUrl = static function (array $override = []) use ($selectedDate, $
     <div class="col-12 col-md-4">
         <div class="admin-card p-3 p-md-4 h-100 d-flex align-items-start justify-content-between gap-3">
             <div class="min-w-0 flex-grow-1">
-                <div class="admin-kpi-label mb-2">Distribusi Per Slot</div>
+                <div class="admin-kpi-label mb-2">Distribusi Per Slot (Aktif / Batas)</div>
                 <div class="d-flex align-items-center gap-3">
-                    <div>
-                        <div class="fw-bold fs-4 text-dark lh-1"><?= (int) $slotCounts['Pagi'] ?></div>
-                        <div class="admin-kpi-sub text-muted">Pagi</div>
-                    </div>
-                    <div class="vr opacity-25"></div>
-                    <div>
-                        <div class="fw-bold fs-4 text-dark lh-1"><?= (int) $slotCounts['Siang'] ?></div>
-                        <div class="admin-kpi-sub text-muted">Siang</div>
-                    </div>
-                    <div class="vr opacity-25"></div>
-                    <div>
-                        <div class="fw-bold fs-4 text-dark lh-1"><?= (int) $slotCounts['Malam'] ?></div>
-                        <div class="admin-kpi-sub text-muted">Malam</div>
-                    </div>
+                    <?php foreach (['Pagi', 'Siang', 'Malam'] as $idx => $sKey): ?>
+                        <?php
+                        $usedCnt = (int) ($slotCounts[$sKey] ?? 0);
+                        $capLim = (int) ($slotCapacities[$sKey] ?? 50);
+                        $isOver = ($usedCnt > $capLim);
+                        ?>
+                        <?php if ($idx > 0): ?><div class="vr opacity-25"></div><?php endif; ?>
+                        <div>
+                            <div class="fw-bold fs-5 lh-1 <?= $isOver ? 'text-danger' : 'text-dark' ?>">
+                                <?= $usedCnt ?><span class="text-muted fw-normal" style="font-size: 0.78rem;">/<?= $capLim ?></span>
+                            </div>
+                            <div class="admin-kpi-sub text-muted"><?= htmlspecialchars($sKey) ?></div>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
             </div>
             <div class="admin-kpi-icon admin-kpi-icon-warm">
@@ -224,8 +224,15 @@ $buildDeliveryUrl = static function (array $override = []) use ($selectedDate, $
                                 Menu: <?= htmlspecialchars($scheduledMenu['menu_name'] ?? 'Belum dijadwalkan') ?>
                             </span>
                         </div>
-                        <span class="admin-status-badge admin-status-active">
-                            <?= count($items) ?> Pengantaran
+                        <?php
+                        $slotMaxCap = (int) ($slotCapacities[$slotName] ?? 50);
+                        $slotCntNow = count($items);
+                        $slotCapBadgeClass = ($slotCntNow > $slotMaxCap)
+                            ? 'admin-status-rejected'
+                            : ($slotCntNow >= $slotMaxCap ? 'admin-status-pending' : 'admin-status-active');
+                        ?>
+                        <span class="admin-status-badge <?= $slotCapBadgeClass ?>">
+                            <?= $slotCntNow ?> / <?= $slotMaxCap ?> Pengantaran
                         </span>
                     </div>
 

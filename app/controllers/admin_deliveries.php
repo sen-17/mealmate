@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../models/OrderModel.php';
 require_once __DIR__ . '/../models/MenuModel.php';
+require_once __DIR__ . '/../models/SettingModel.php';
 
 requireRole('Admin');
 autoCompleteExpiredOrders();
@@ -74,6 +75,8 @@ $selectedDateLabel = ($daysIndo[(int) $dtSelected->format('N')] ?? '') . ', ' . 
 $prevDate = $dtSelected->modify('-1 day')->format('Y-m-d');
 $nextDate = $dtSelected->modify('+1 day')->format('Y-m-d');
 
+$slotCapacities = getSlotCapacities();
+
 render('admin/deliveries', [
     'title' => 'Pengantaran Harian - MealMate',
     'today' => $today,
@@ -84,6 +87,7 @@ render('admin/deliveries', [
     'slotFilter' => $slotFilter,
     'search' => $search,
     'slotCounts' => $slotCounts,
+    'slotCapacities' => $slotCapacities,
     'slotMenus' => $slotMenus,
     'scheduledMenuCount' => $scheduledMenuCount,
     'groupedDeliveries' => $groupedDeliveries,

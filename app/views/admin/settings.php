@@ -8,6 +8,7 @@ $settingTabs = [
     'profil' => ['label' => 'Profil Akun', 'icon' => 'bi-person'],
     'password' => ['label' => 'Ubah Password', 'icon' => 'bi-key'],
     'bank' => ['label' => 'Rekening Bank', 'icon' => 'bi-bank'],
+    'kapasitas' => ['label' => 'Kapasitas Slot', 'icon' => 'bi-sliders'],
 ];
 
 $bankLogoDir = __DIR__ . '/../../../public/assets/img/';
@@ -60,6 +61,10 @@ $pageHeaderMap = [
     'bank' => [
         'title' => 'Rekening Bank',
         'subtitle' => 'Kelola rekening tujuan transfer yang tampil pada halaman pembayaran pelanggan',
+    ],
+    'kapasitas' => [
+        'title' => 'Kapasitas Slot',
+        'subtitle' => 'Atur batas maksimum porsi harian dapur untuk setiap sesi pengantaran',
     ],
 ];
 $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
@@ -397,6 +402,109 @@ $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
             </div>
         </div>
     </div>
+
+    <div class="tab-pane fade <?= $activeTab === 'kapasitas' ? 'show active' : '' ?>" id="tab-kapasitas" role="tabpanel" tabindex="0">
+        <?php
+        $slotFormItems = [
+            'Pagi' => ['field' => 'max_pagi', 'time' => '06.00 - 09.00 WIB', 'icon' => 'bi-sunrise', 'badge' => 'admin-slot-pagi'],
+            'Siang' => ['field' => 'max_siang', 'time' => '11.00 - 13.00 WIB', 'icon' => 'bi-sun', 'badge' => 'admin-slot-siang'],
+            'Malam' => ['field' => 'max_malam', 'time' => '17.00 - 20.00 WIB', 'icon' => 'bi-moon-stars', 'badge' => 'admin-slot-malam'],
+        ];
+        $overCapacityAlerts = [];
+        foreach (($slotPeakSummary ?? []) as $sName => $sInfo) {
+            if (!empty($sInfo['exceeds_limit'])) {
+                $overCapacityAlerts[] = "{$sName}: {$sInfo['peak_used']}/{$sInfo['max_portions']} porsi pada " . formatDateIndo($sInfo['peak_date'], true);
+            }
+        }
+        ?>
+        <div class="admin-card settings-card p-3 p-md-4 p-lg-5">
+            <div class="profile-head mb-4">
+                <h2 class="profile-section-title mb-1">Batas Maksimum Porsi Harian</h2>
+                <p class="profile-subtitle mb-0">Tentukan kapasitas produksi dapur per slot pengantaran. Sistem otomatis memvalidasi ketersediaan kuota di seluruh rentang tanggal saat pelanggan melakukan checkout.</p>
+            </div>
+
+            <?php if (!empty($overCapacityAlerts)): ?>
+                <div class="alert alert-warning d-flex align-items-start gap-2 rounded-3 py-2 px-3 small mb-4" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0"></i>
+                    <div>
+                        <strong>Pemakaian saat ini melebihi batas kapasitas:</strong> <?= escape(implode('; ', $overCapacityAlerts)) ?>.
+                        Pesanan yang sudah masuk tetap berjalan normal, dan pemesanan baru pada tanggal tersebut otomatis ditutup.
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <form action="index.php?page=admin-settings&tab=kapasitas" method="POST" novalidate>
+                <input type="hidden" name="action" value="update_slot_capacities">
+
+                <div class="row g-3 mb-4">
+                    <?php foreach ($slotFormItems as $slotName => $meta): ?>
+                        <?php
+                        $fieldName = $meta['field'];
+                        $currentLimit = (int) ($slotCapacities[$slotName] ?? 50);
+                        $inputVal = $capacityOld[$fieldName] ?? (string) $currentLimit;
+                        $usage = $slotPeakSummary[$slotName] ?? ['today_used' => 0, 'peak_used' => 0, 'peak_date' => date('Y-m-d'), 'exceeds_limit' => false];
+                        $todayPct = $currentLimit > 0 ? min(100, (int) round(($usage['today_used'] / $currentLimit) * 100)) : 0;
+                        $barClass = !empty($usage['exceeds_limit']) || $usage['today_used'] >= $currentLimit
+                            ? 'is-full'
+                            : ($todayPct >= 80 ? 'is-low' : 'is-ok');
+                        $hasErr = !empty($errs[$fieldName]);
+                        ?>
+                        <div class="col-12 col-lg-4">
+                            <div class="settings-capacity-card h-100 <?= !empty($usage['exceeds_limit']) ? 'is-warning' : '' ?>">
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                                    <span class="admin-slot-badge <?= escape($meta['badge']) ?>">
+                                        <i class="bi <?= escape($meta['icon']) ?> me-1"></i>Slot <?= escape($slotName) ?>
+                                    </span>
+                                    <span class="text-muted" style="font-size: 11.5px;"><?= escape($meta['time']) ?></span>
+                                </div>
+
+                                <label for="<?= $fieldName ?>" class="profile-label">Maksimum Porsi / Hari <span class="text-danger">*</span></label>
+                                <div class="input-group mb-2">
+                                    <input type="number"
+                                           name="<?= $fieldName ?>"
+                                           id="<?= $fieldName ?>"
+                                           min="1"
+                                           max="10000"
+                                           value="<?= escape($inputVal) ?>"
+                                           class="form-control settings-capacity-input <?= $hasErr ? 'is-invalid' : '' ?>"
+                                           required>
+                                    <span class="input-group-text settings-capacity-suffix">porsi</span>
+                                </div>
+                                <?php if ($hasErr): ?>
+                                    <div class="invalid-feedback d-block mb-2"><?= escape($errs[$fieldName]) ?></div>
+                                <?php endif; ?>
+
+                                <div class="settings-capacity-meter mt-3">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span class="text-muted">Terjual hari ini</span>
+                                        <strong class="text-dark"><?= (int) $usage['today_used'] ?> / <?= $currentLimit ?></strong>
+                                    </div>
+                                    <div class="settings-capacity-bar">
+                                        <div class="settings-capacity-fill <?= $barClass ?>" style="width: <?= $todayPct ?>%;"></div>
+                                    </div>
+                                    <div class="text-muted mt-2" style="font-size: 11.5px;">
+                                        Puncak 30 hari: <strong class="<?= !empty($usage['exceeds_limit']) ? 'text-danger' : 'text-dark' ?>"><?= (int) $usage['peak_used'] ?> porsi</strong>
+                                        <?php if ((int) $usage['peak_used'] > 0): ?>
+                                            (<?= escape(formatDateIndo($usage['peak_date'], true)) ?>)
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="settings-form-footer">
+                    <span class="settings-form-hint">
+                        <i class="bi bi-info-circle me-1 text-success"></i>Perubahan kapasitas langsung berlaku untuk pemesanan baru tanpa mengganggu pesanan yang sudah berjalan.
+                    </span>
+                    <button type="submit" class="btn profile-submit-btn settings-submit-btn fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-floppy"></i>
+                        <span>Simpan Kapasitas</span>
+                    </button>
+                </div>
+            </form>
+        </div>
 </div>
 </div>
 

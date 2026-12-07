@@ -29,6 +29,7 @@ $navGroups = [
                 ['tab' => 'profil', 'icon' => 'bi-person', 'label' => 'Profil Akun'],
                 ['tab' => 'password', 'icon' => 'bi-key', 'label' => 'Ubah Password'],
                 ['tab' => 'bank', 'icon' => 'bi-bank', 'label' => 'Rekening Bank'],
+                ['tab' => 'kapasitas', 'icon' => 'bi-sliders', 'label' => 'Kapasitas Slot'],
             ],
         ],
     ],

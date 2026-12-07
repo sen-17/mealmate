@@ -66,6 +66,13 @@ try {
             $pdo->exec("ALTER TABLE reviews ADD UNIQUE KEY uniq_order_menu (order_id, menu_id)");
             echo "unique key reviews(order_id, menu_id) ditambahkan.\n";
         }
+        $pdo->exec(
+            "INSERT IGNORE INTO slot_capacities (slot, max_portions) VALUES
+             ('Pagi', 50),
+             ('Siang', 50),
+             ('Malam', 50)"
+        );
+
         echo "Seluruh tabel berhasil dibuat/diperbarui dari file schema.sql.\n";
     } else {
         die("Gagal: File schema.sql tidak ditemukan di " . $sqlFilePath . "\n");

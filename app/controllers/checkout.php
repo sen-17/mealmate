@@ -4,6 +4,7 @@ require_once __DIR__ . '/../models/UserModel.php';
 require_once __DIR__ . '/../models/OrderModel.php';
 
 requireRole('Pelanggan');
+autoCompleteExpiredOrders();
 
 $packageId = (int) ($_GET['package_id'] ?? $_POST['package_id'] ?? 0);
 $package = $packageId > 0 ? getPackageById($packageId) : null;
@@ -24,6 +25,38 @@ if ($package['applicable_days'] === 'Senin-Jumat') {
 }
 $minStartDate = $minDateObj->format('Y-m-d');
 $validSlots = ['Pagi', 'Siang', 'Malam'];
+
+if (($_GET['check_availability'] ?? '') === '1') {
+    session_write_close();
+    header('Content-Type: application/json; charset=utf-8');
+
+    $qDate = trim((string) ($_GET['start_date'] ?? ''));
+    $parsedQ = DateTimeImmutable::createFromFormat('Y-m-d', $qDate);
+    $isQValid = $parsedQ && $parsedQ->format('Y-m-d') === $qDate;
+
+    if (!$isQValid || $qDate < date('Y-m-d', strtotime('+1 day'))) {
+        echo json_encode(['ok' => false, 'slots' => []]);
+        exit;
+    }
+
+    if ($package['applicable_days'] === 'Senin-Jumat' && (int) $parsedQ->format('N') > 5) {
+        echo json_encode(['ok' => false, 'weekend' => true, 'slots' => []]);
+        exit;
+    }
+
+    $slotsPayload = [];
+    foreach ($validSlots as $s) {
+        $slotsPayload[$s] = checkSlotCapacityForOrder(
+            $qDate,
+            (int) $package['duration_days'],
+            $package['applicable_days'],
+            $s
+        );
+    }
+
+    echo json_encode(['ok' => true, 'slots' => $slotsPayload]);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $startDate = trim((string) ($_POST['start_date'] ?? ''));
@@ -66,6 +99,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['notes'] = 'Catatan tambahan maksimal 500 karakter.';
     }
 
+    if (empty($errors['start_date']) && empty($errors['slot'])) {
+        $capacityCheck = checkSlotCapacityForOrder(
+            $startDate,
+            (int) $package['duration_days'],
+            $package['applicable_days'],
+            $slot
+        );
+        if (!$capacityCheck['available']) {
+            $errors['slot'] = $capacityCheck['message'];
+        }
+    }
+
     if (!empty($errors)) {
         redirectWithErrors(
             'index.php?page=checkout&package_id=' . (int) $package['package_id'],
@@ -100,21 +145,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $errors = getValidationErrors();
 $old = getOldInput();
 
-$selectedStartDate = $old['start_date'] ?? $minStartDate;
-$selectedSlot = $old['slot'] ?? 'Pagi';
+$nearestAvailableStartDate = findNearestAvailableStartDateForPackage(
+    (int) $package['duration_days'],
+    $package['applicable_days']
+);
+$selectedStartDate = $old['start_date'] ?? $nearestAvailableStartDate;
 $selectedAddress = $old['delivery_address'] ?? (string) ($userRecord['address'] ?? '');
 $selectedNotes = $old['notes'] ?? '';
 
 $parsedSelectedDate = DateTimeImmutable::createFromFormat('Y-m-d', $selectedStartDate);
 $previewStartDate = ($parsedSelectedDate && $parsedSelectedDate->format('Y-m-d') === $selectedStartDate)
     ? $selectedStartDate
-    : $minStartDate;
+    : $nearestAvailableStartDate;
 
 $estimatedEndDate = calculateOrderEndDate(
     $previewStartDate,
     (int) $package['duration_days'],
     $package['applicable_days']
 );
+
+$slotAvailability = [];
+foreach ($validSlots as $s) {
+    $slotAvailability[$s] = checkSlotCapacityForOrder(
+        $previewStartDate,
+        (int) $package['duration_days'],
+        $package['applicable_days'],
+        $s
+    );
+}
+
+$defaultSlot = '';
+foreach ($validSlots as $s) {
+    if (!empty($slotAvailability[$s]['available'])) {
+        $defaultSlot = $s;
+        break;
+    }
+}
+$selectedSlot = $old['slot'] ?? $defaultSlot;
 
 render('customer/checkout', [
     'title' => 'Checkout Langganan - MealMate',
@@ -127,5 +194,6 @@ render('customer/checkout', [
     'selectedAddress' => $selectedAddress,
     'selectedNotes' => $selectedNotes,
     'estimatedEndDate' => $estimatedEndDate,
+    'slotAvailability' => $slotAvailability,
     'errors' => $errors,
 ]);
