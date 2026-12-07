@@ -501,13 +501,19 @@
 }
 
 .admin-detail-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
     border-radius: 20px;
     border: 1px solid #E2DDD1;
     background-color: #FFFFFF;
     color: #2B332E;
     font-size: 12px;
     font-weight: 600;
-    padding: 4px 12px;
+    padding: 5px 12px;
+    line-height: 1.2;
 }
 
 .admin-detail-btn:hover {

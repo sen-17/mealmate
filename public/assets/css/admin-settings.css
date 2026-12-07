@@ -1,3 +1,94 @@
+.settings-page-shell {
+    width: 100%;
+}
+
+.settings-card {
+    border: 1px solid #EFECE4;
+    border-radius: 20px;
+    box-shadow: 0 8px 28px rgba(19, 82, 60, 0.04);
+}
+
+.settings-summary {
+    background-color: #F8F6F0;
+    border: 1px solid #EBE6D9;
+    border-radius: 16px;
+}
+
+.settings-summary .profile-avatar {
+    width: 92px;
+    height: 92px;
+    font-size: 28px;
+    background: linear-gradient(135deg, #1F5A3F, #134A32);
+    color: #FFFFFF;
+    box-shadow: 0 6px 18px rgba(19, 82, 60, 0.16);
+}
+
+.settings-form-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 1.25rem;
+    margin-top: 0.5rem;
+    border-top: 1px solid #EFECE4;
+}
+
+.settings-form-hint {
+    color: #6C736F;
+    font-size: 12.5px;
+}
+
+.settings-submit-btn {
+    padding: 0.65rem 1.75rem;
+    border-radius: 12px;
+    min-width: 195px;
+    flex-shrink: 0;
+}
+
+.settings-subcard-title {
+    color: #195B55;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.settings-shortcut-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1px solid #DFDCD3;
+    background-color: #FFFFFF;
+    color: #13523C;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.settings-shortcut-btn:hover {
+    background-color: #13523C;
+    border-color: #13523C;
+    color: #FFFFFF;
+}
+
+.settings-info-tile {
+    padding: 16px;
+    border-radius: 14px;
+    background-color: #FAF9F4;
+    border: 1px solid #EFECE4;
+}
+
+@media (max-width: 575.98px) {
+    .settings-form-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .settings-submit-btn {
+        width: 100%;
+    }
+}
+
 .settings-tabs {
     gap: 8px;
     overflow-x: auto;

@@ -48,18 +48,33 @@ $field = static function (array $f) use ($errs): void {
     <?php endif; ?>
     <?php
 };
+$pageHeaderMap = [
+    'profil' => [
+        'title' => 'Profil Akun',
+        'subtitle' => 'Kelola informasi pribadi dan akses akun Administrator MealMate',
+    ],
+    'password' => [
+        'title' => 'Ubah Password',
+        'subtitle' => 'Perbarui kata sandi secara berkala untuk menjaga keamanan panel Admin',
+    ],
+    'bank' => [
+        'title' => 'Rekening Bank',
+        'subtitle' => 'Kelola rekening tujuan transfer yang tampil pada halaman pembayaran pelanggan',
+    ],
+];
+$activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
 ?>
 
+<div class="settings-page-shell">
 <div class="mb-4">
-    <h1 class="admin-page-title mb-1">Pengaturan</h1>
-    <p class="text-muted mb-0 small">Kelola profil akun, keamanan, dan rekening tujuan pembayaran</p>
+    <h1 class="admin-page-title mb-1"><?= escape($activeHeader['title']) ?></h1>
+    <p class="admin-page-subtitle mb-0"><?= escape($activeHeader['subtitle']) ?></p>
 </div>
 
-<div class="admin-card p-3 p-md-4">
-    <div class="tab-content">
-        <!-- Profil Akun -->
-        <div class="tab-pane fade <?= $activeTab === 'profil' ? 'show active' : '' ?>" id="tab-profil" role="tabpanel" aria-labelledby="tab-btn-profil" tabindex="0">
-            <div class="row g-4 g-lg-0">
+<div class="tab-content settings-tab-content">
+    <div class="tab-pane fade <?= $activeTab === 'profil' ? 'show active' : '' ?>" id="tab-profil" role="tabpanel" tabindex="0">
+        <div class="admin-card settings-card p-3 p-md-4 p-lg-5">
+            <div class="row g-4 g-lg-0 align-items-stretch">
                 <section class="col-lg-4 pe-lg-4">
                     <div class="profile-summary settings-summary p-4 h-100">
                         <div class="profile-avatar"><?= escape(getInitials($profile['name'])) ?></div>
@@ -96,10 +111,10 @@ $field = static function (array $f) use ($errs): void {
                     </div>
                 </section>
 
-                <section class="col-lg-8 ps-lg-4 profile-form-col">
+                <section class="col-lg-8 ps-lg-5 profile-form-col">
                     <div class="profile-head">
                         <h2 class="profile-section-title mb-1">Edit Data Diri</h2>
-                        <p class="profile-subtitle">Perbarui informasi akun Admin Anda.</p>
+                        <p class="profile-subtitle mb-0">Perbarui informasi akun Admin Anda.</p>
                     </div>
 
                     <form id="settings-profile-form" action="index.php?page=admin-settings&tab=profil" method="POST" novalidate>
@@ -112,24 +127,30 @@ $field = static function (array $f) use ($errs): void {
                             ]); ?>
                         </div>
 
-                        <div class="profile-field">
-                            <?php $field([
-                                'id' => 'settings_email', 'name' => 'email', 'type' => 'email', 'label' => 'Email', 'icon' => 'bi-envelope',
-                                'maxlength' => 100, 'value' => $form['email'], 'initial' => $profile['email'], 'required' => true,
-                            ]); ?>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <?php $field([
+                                    'id' => 'settings_email', 'name' => 'email', 'type' => 'email', 'label' => 'Email', 'icon' => 'bi-envelope',
+                                    'maxlength' => 100, 'value' => $form['email'], 'initial' => $profile['email'], 'required' => true,
+                                ]); ?>
+                            </div>
+                            <div class="col-md-6">
+                                <?php $field([
+                                    'id' => 'settings_phone', 'name' => 'phone_number', 'type' => 'tel', 'label' => 'No Telepon / WhatsApp', 'icon' => 'bi-telephone',
+                                    'maxlength' => 15, 'value' => $form['phone_number'], 'initial' => $profile['phone_number'], 'required' => true,
+                                ]); ?>
+                            </div>
                         </div>
 
-                        <div class="profile-field profile-field-last">
-                            <?php $field([
-                                'id' => 'settings_phone', 'name' => 'phone_number', 'type' => 'tel', 'label' => 'No Telepon / WhatsApp', 'icon' => 'bi-telephone',
-                                'maxlength' => 15, 'value' => $form['phone_number'], 'initial' => $profile['phone_number'], 'required' => true,
-                            ]); ?>
+                        <div class="settings-form-footer">
+                            <span class="settings-form-hint">
+                                <i class="bi bi-shield-check me-1 text-success"></i>Mengubah email memerlukan verifikasi password saat ini.
+                            </span>
+                            <button type="submit" id="settings-profile-submit" class="btn profile-submit-btn settings-submit-btn fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-floppy"></i>
+                                <span>Simpan Perubahan</span>
+                            </button>
                         </div>
-
-                        <button type="submit" id="settings-profile-submit" class="btn profile-submit-btn w-100 fw-semibold d-flex align-items-center justify-content-center gap-2">
-                            <i class="bi bi-floppy"></i>
-                            <span>Simpan Perubahan</span>
-                        </button>
 
                         <div class="modal fade profile-modal" id="settings-email-modal" tabindex="-1" aria-labelledby="settings-email-title" aria-hidden="true">
                             <div class="modal-dialog modal-dialog-centered">
@@ -152,14 +173,35 @@ $field = static function (array $f) use ($errs): void {
                                 </div>
                             </div>
                         </div>
-                    </form>
+                        </form>
                 </section>
             </div>
         </div>
 
-        <!-- Ubah Password -->
-        <div class="tab-pane fade <?= $activeTab === 'password' ? 'show active' : '' ?>" id="tab-password" role="tabpanel" aria-labelledby="tab-btn-password" tabindex="0">
-            <div class="row g-4 g-lg-0">
+        <div class="admin-card settings-card p-3 p-md-4 mt-4">
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="settings-callout-icon mt-1"><i class="bi bi-shield-check"></i></div>
+                    <div>
+                        <h3 class="settings-subcard-title mb-1">Keamanan &amp; Pintasan Pengaturan</h3>
+                        <p class="text-muted small mb-0">Akun Admin memiliki akses penuh ke data pesanan, pelanggan, dan laporan. Sesi otomatis berakhir setelah 30 menit tidak aktif.</p>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                    <a href="index.php?page=admin-settings&tab=password" class="btn settings-shortcut-btn">
+                        <i class="bi bi-key me-1"></i>Ubah Password
+                    </a>
+                    <a href="index.php?page=admin-settings&tab=bank" class="btn settings-shortcut-btn">
+                        <i class="bi bi-bank me-1"></i>Rekening Bank
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade <?= $activeTab === 'password' ? 'show active' : '' ?>" id="tab-password" role="tabpanel" tabindex="0">
+        <div class="admin-card settings-card p-3 p-md-4 p-lg-5">
+            <div class="row g-4 g-lg-0 align-items-stretch">
                 <section class="col-lg-4 pe-lg-4">
                     <div class="profile-summary settings-summary p-4 h-100">
                         <div class="settings-guide-icon"><i class="bi bi-shield-lock"></i></div>
@@ -176,10 +218,10 @@ $field = static function (array $f) use ($errs): void {
                     </div>
                 </section>
 
-                <section class="col-lg-8 ps-lg-4 profile-form-col">
+                <section class="col-lg-8 ps-lg-5 profile-form-col">
                     <div class="profile-head">
                         <h2 class="profile-section-title mb-1">Ubah Password</h2>
-                        <p class="profile-subtitle">Masukkan password lama, lalu tentukan password baru Anda.</p>
+                        <p class="profile-subtitle mb-0">Masukkan password lama, lalu tentukan password baru Anda.</p>
                     </div>
 
                     <form id="settings-password-form" action="index.php?page=admin-settings&tab=password" method="POST" novalidate>
@@ -192,31 +234,64 @@ $field = static function (array $f) use ($errs): void {
                             ]); ?>
                         </div>
 
-                        <div class="profile-field">
-                            <?php $field([
-                                'id' => 'settings_new_password', 'name' => 'new_password', 'type' => 'password', 'label' => 'Password Baru',
-                                'icon' => 'bi-lock', 'maxlength' => 72, 'autocomplete' => 'new-password', 'required' => true,
-                            ]); ?>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <?php $field([
+                                    'id' => 'settings_new_password', 'name' => 'new_password', 'type' => 'password', 'label' => 'Password Baru',
+                                    'icon' => 'bi-lock', 'maxlength' => 72, 'autocomplete' => 'new-password', 'required' => true,
+                                ]); ?>
+                            </div>
+                            <div class="col-md-6">
+                                <?php $field([
+                                    'id' => 'settings_confirm_password', 'name' => 'confirm_password', 'type' => 'password', 'label' => 'Konfirmasi Password Baru',
+                                    'icon' => 'bi-shield-check', 'maxlength' => 72, 'autocomplete' => 'new-password', 'required' => true,
+                                ]); ?>
+                            </div>
                         </div>
 
-                        <div class="profile-field profile-field-last">
-                            <?php $field([
-                                'id' => 'settings_confirm_password', 'name' => 'confirm_password', 'type' => 'password', 'label' => 'Konfirmasi Password Baru',
-                                'icon' => 'bi-shield-check', 'maxlength' => 72, 'autocomplete' => 'new-password', 'required' => true,
-                            ]); ?>
+                        <div class="settings-form-footer">
+                            <span class="settings-form-hint">
+                                <i class="bi bi-info-circle me-1 text-success"></i>Minimal 8 karakter dan berbeda dari password lama.
+                            </span>
+                            <button type="submit" class="btn profile-submit-btn settings-submit-btn fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-shield-lock"></i>
+                                <span>Perbarui Password</span>
+                            </button>
                         </div>
-
-                        <button type="submit" class="btn profile-submit-btn w-100 fw-semibold d-flex align-items-center justify-content-center gap-2">
-                            <i class="bi bi-shield-lock"></i>
-                            <span>Perbarui Password</span>
-                        </button>
                     </form>
                 </section>
             </div>
         </div>
 
-        <!-- Rekening Bank -->
-        <div class="tab-pane fade <?= $activeTab === 'bank' ? 'show active' : '' ?>" id="tab-bank" role="tabpanel" aria-labelledby="tab-btn-bank" tabindex="0">
+        <div class="admin-card settings-card p-3 p-md-4 mt-4">
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <div class="settings-info-tile h-100">
+                        <div class="settings-callout-icon mb-2"><i class="bi bi-lock"></i></div>
+                        <div class="settings-subcard-title mb-1">Enkripsi Bcrypt</div>
+                        <p class="text-muted small mb-0">Kata sandi disimpan dalam bentuk hash satu arah sehingga tidak dapat dibaca secara langsung.</p>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="settings-info-tile h-100">
+                        <div class="settings-callout-icon mb-2"><i class="bi bi-clock-history"></i></div>
+                        <div class="settings-subcard-title mb-1">Auto-Logout 30 Menit</div>
+                        <p class="text-muted small mb-0">Sesi login otomatis diakhiri jika tidak ada aktivitas selama 30 menit untuk melindungi data.</p>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="settings-info-tile h-100">
+                        <div class="settings-callout-icon mb-2"><i class="bi bi-envelope-check"></i></div>
+                        <div class="settings-subcard-title mb-1">Pemulihan via Email</div>
+                        <p class="text-muted small mb-0">Jika lupa kata sandi, tautan reset token sekali pakai (berlaku 15 menit) akan dikirim ke email akun.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade <?= $activeTab === 'bank' ? 'show active' : '' ?>" id="tab-bank" role="tabpanel" tabindex="0">
+        <div class="admin-card settings-card p-3 p-md-4 p-lg-5">
             <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-3 mb-4">
                 <div>
                     <h2 class="profile-section-title mb-1">Rekening Bank</h2>
@@ -305,8 +380,10 @@ $field = static function (array $f) use ($errs): void {
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+        </div>
 
-            <div class="settings-callout mt-4">
+        <div class="admin-card settings-card p-3 p-md-4 mt-4">
+            <div class="settings-callout m-0">
                 <div class="settings-callout-icon"><i class="bi bi-info-circle-fill"></i></div>
                 <div class="min-w-0">
                     <div class="settings-callout-title">Bagaimana rekening ini dipakai pelanggan?</div>
@@ -320,6 +397,7 @@ $field = static function (array $f) use ($errs): void {
             </div>
         </div>
     </div>
+</div>
 </div>
 
 <!-- modal tambah / ubah bank -->

@@ -238,7 +238,7 @@ $buildDeliveryUrl = static function (array $override = []) use ($selectedDate, $
                                     <th style="width: 19%;">Menu &amp; Paket</th>
                                     <th>Alamat Pengantaran</th>
                                     <th style="width: 16%;">Catatan</th>
-                                    <th style="width: 95px;" class="text-end">Aksi</th>
+                                    <th style="width: 112px;" class="text-end">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -281,7 +281,8 @@ $buildDeliveryUrl = static function (array $override = []) use ($selectedDate, $
                                         </td>
                                         <td class="text-md-end admin-del-action-cell">
                                             <a href="index.php?page=admin-order-detail&id=<?= (int) $item['order_id'] ?>" class="admin-detail-btn text-decoration-none">
-                                                Detail <i class="bi bi-chevron-right ms-1"></i>
+                                                <span>Detail</span>
+                                                <i class="bi bi-chevron-right"></i>
                                             </a>
                                         </td>
                                     </tr>

@@ -1,10 +1,16 @@
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('#settingsTabs [data-bs-toggle="pill"]').forEach(function (btn) {
         btn.addEventListener('shown.bs.tab', function () {
+            var activeTab = btn.getAttribute('data-tab');
             var url = new URL(window.location.href);
             url.searchParams.set('page', 'admin-settings');
-            url.searchParams.set('tab', btn.getAttribute('data-tab'));
+            url.searchParams.set('tab', activeTab);
             window.history.replaceState(null, '', url.toString());
+
+            document.querySelectorAll('.admin-subnav-link').forEach(function (link) {
+                var href = link.getAttribute('href') || '';
+                link.classList.toggle('active', href.indexOf('tab=' + activeTab) !== -1);
+            });
         });
     });
 });
