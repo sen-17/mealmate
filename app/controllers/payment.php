@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../models/OrderModel.php';
+require_once __DIR__ . '/../models/BankAccountModel.php';
 require_once __DIR__ . '/../helpers/upload.php';
 
 requireRole('Pelanggan');
@@ -42,6 +43,12 @@ if (!$isFirstPayment && !$canReupload) {
     redirect($detailUrl);
 }
 
+$bankAccount = getActiveBankAccount();
+if ($bankAccount === null) {
+    setFlash('warning', 'Rekening pembayaran belum tersedia saat ini. Silakan hubungi admin atau coba lagi nanti.');
+    redirect($detailUrl);
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $paymentUrl = 'index.php?page=payment&order_id=' . $orderId;
 
@@ -76,17 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect($detailUrl);
 }
 
-// rekening tujuan
-$bankAccount = [
-    'bank' => 'BCA',
-    'account_number' => '1234 5678 9012',
-    'account_name' => 'Meal Mate',
-    'branch' => 'Batam',
-    'logo' => 'bca.webp', // logo dari asset, fallback teks jika tidak ada
-];
-
 $orderCode = '#ORD-' . str_pad((string) $order['order_id'], 3, '0', STR_PAD_LEFT);
-$accountDigits = preg_replace('/\D/', '', $bankAccount['account_number']);
+$accountDigits = preg_replace('/\D/', '', (string) $bankAccount['account_number']);
 
 $bankLogoUrl = (!empty($bankAccount['logo']) && is_file(__DIR__ . '/../../public/assets/img/' . $bankAccount['logo']))
     ? './assets/img/' . $bankAccount['logo']
