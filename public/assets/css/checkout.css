@@ -228,6 +228,45 @@
     color: #FFFFFF;
 }
 
+.checkout-submit-btn:disabled {
+    background-color: #D5C5BE;
+    color: #FFFFFF;
+    cursor: not-allowed;
+}
+
+.checkout-quota-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+.checkout-quota-box i {
+    margin-top: 2px;
+    font-size: 0.95rem;
+}
+
+.checkout-quota-box.is-available {
+    background-color: #E8F4ED;
+    border: 1px solid #C6E3D1;
+    color: #13523C;
+}
+
+.checkout-quota-box.is-low {
+    background-color: #FBF1DF;
+    border: 1px solid #F2D8A7;
+    color: #9A5F10;
+}
+
+.checkout-quota-box.is-full {
+    background-color: #FBE6E6;
+    border: 1px solid #F3C4C4;
+    color: #B42323;
+}
+
 .order-detail-card {
     max-width: 740px;
 }

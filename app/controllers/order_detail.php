@@ -44,6 +44,17 @@ if ($order['status'] === 'Selesai') {
     $isReviewed = !empty($reviewMenus) && ($reviewedCount === count($reviewMenus));
 }
 
+$reuploadCapacity = null;
+if ($order['status'] === 'Ditolak' && date('Y-m-d') < (string) $order['start_date']) {
+    $reuploadCapacity = checkSlotCapacityForOrder(
+        (string) $order['start_date'],
+        (int) $order['duration_days'],
+        (string) $order['applicable_days'],
+        (string) $order['slot'],
+        (int) $order['order_id']
+    );
+}
+
 render('customer/order_detail', [
     'title' => 'Detail Pesanan #ORD-' . str_pad((string) $order['order_id'], 3, '0', STR_PAD_LEFT) . ' - MealMate',
     'page' => 'order-detail',
@@ -51,4 +62,5 @@ render('customer/order_detail', [
     'order' => $order,
     'isReviewed' => $isReviewed,
     'hasReviews' => $hasReviews,
+    'reuploadCapacity' => $reuploadCapacity,
 ]);

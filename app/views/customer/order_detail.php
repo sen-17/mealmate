@@ -3,7 +3,9 @@ $orderCode = '#ORD-' . str_pad((string) $order['order_id'], 3, '0', STR_PAD_LEFT
 $packageImg = !empty($order['package_image']) ? './assets/img/' . $order['package_image'] : './assets/img/home-package-card-placeholder.webp';
 $status = $order['status'];
 $isUnpaid = ($status === 'Belum Dibayar' && empty($order['payment_id']));
-$canReuploadProof = ($status === 'Ditolak' && date('Y-m-d') < (string) $order['start_date']);
+$isRejectedBeforeStart = ($status === 'Ditolak' && date('Y-m-d') < (string) $order['start_date']);
+$reuploadQuotaFull = ($isRejectedBeforeStart && is_array($reuploadCapacity ?? null) && empty($reuploadCapacity['available']));
+$canReuploadProof = ($isRejectedBeforeStart && !$reuploadQuotaFull);
 $paymentDeadlineTs = strtotime(calculateOrderPaymentDeadline((string) $order['created_at'], (string) $order['start_date']));
 $paymentDeadlineFormatted = $paymentDeadlineTs
     ? formatDateIndo(date('Y-m-d', $paymentDeadlineTs), true) . ', ' . date('H:i', $paymentDeadlineTs) . ' WIB'
@@ -51,7 +53,9 @@ $statusBannerMap = [
         'title' => 'Ditolak',
         'desc' => $canReuploadProof
             ? 'Bukti pembayaran Anda ditolak oleh Admin. Periksa alasan penolakan di bawah dan unggah ulang bukti pembayaran yang sesuai sebelum tanggal mulai langganan.'
-            : 'Bukti pembayaran Anda ditolak dan tanggal mulai langganan telah terlewati. Silakan buat pesanan baru atau hubungi Admin apabila diperlukan pengembalian dana.',
+            : ($reuploadQuotaFull
+                ? 'Bukti pembayaran ditolak dan kuota porsi untuk slot ini telah penuh. Silakan pesan ulang paket pada tanggal atau slot pengantaran lain.'
+                : 'Bukti pembayaran Anda ditolak dan tanggal mulai langganan telah terlewati. Silakan buat pesanan baru atau hubungi Admin apabila diperlukan pengembalian dana.'),
     ],
     'Dibatalkan' => [
         'theme' => 'cancelled',
@@ -94,6 +98,10 @@ $backUrl = file_exists(__DIR__ . '/../../controllers/orders.php') ? 'index.php?p
                             <?php if ($canReuploadProof): ?>
                                 <div class="mt-1 small fw-semibold text-dark">
                                     <i class="bi bi-clock me-1"></i>Batas Unggah Ulang: <?= htmlspecialchars($reuploadDeadlineFormatted) ?>
+                                </div>
+                            <?php elseif ($reuploadQuotaFull && !empty($reuploadCapacity['message'])): ?>
+                                <div class="mt-1 small fw-semibold text-dark">
+                                    <i class="bi bi-info-circle me-1"></i><?= htmlspecialchars($reuploadCapacity['message']) ?>
                                 </div>
                             <?php endif; ?>
                         <?php endif; ?>

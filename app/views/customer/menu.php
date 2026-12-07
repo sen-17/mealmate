@@ -100,6 +100,44 @@
                 </div>
             </div>
 
+            <?php if (!empty($nearestQuota)): ?>
+                <div class="package-quota-bar mx-4 mb-3">
+                    <div class="package-quota-date">
+                        <i class="bi bi-calendar-check-fill"></i>
+                        <span>
+                            <?php if (!empty($nearestQuota['found'])): ?>
+                                Tanggal tersedia terdekat: <strong><?= htmlspecialchars($nearestQuotaDateLabel) ?></strong>
+                                <?php if (empty($nearestQuota['is_tomorrow'])): ?>
+                                    <span class="package-quota-shifted">H+1 penuh</span>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                Ketersediaan terdekat: <strong>Semua slot sementara penuh</strong>
+                            <?php endif; ?>
+                        </span>
+                    </div>
+                    <div class="package-quota-slots">
+                        <?php
+                        $slotIcons = [
+                            'Pagi' => 'bi-sunrise',
+                            'Siang' => 'bi-sun',
+                            'Malam' => 'bi-moon-stars',
+                        ];
+                        foreach (['Pagi', 'Siang', 'Malam'] as $slotName):
+                            $sInfo = $nearestQuota['slots'][$slotName] ?? ['remaining' => 0, 'available' => false];
+                            $rem = (int) $sInfo['remaining'];
+                            $pillClass = !$sInfo['available'] ? 'is-full' : ($rem <= 5 ? 'is-low' : 'is-available');
+                            $remText = $sInfo['available'] ? "Sisa {$rem}" : 'Penuh';
+                        ?>
+                            <span class="package-quota-pill <?= $pillClass ?>">
+                                <i class="bi <?= $slotIcons[$slotName] ?>"></i>
+                                <span class="pq-slot-name"><?= $slotName ?>:</span>
+                                <strong><?= $remText ?></strong>
+                            </span>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <?php if (empty($packages)): ?>
                 <p class="text-center text-muted py-5">Belum ada paket langganan yang tersedia.</p>
             <?php else: ?>

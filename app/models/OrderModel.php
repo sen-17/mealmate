@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/SettingModel.php';
 
 function getValidOrderStatuses(): array {
     return ['Belum Dibayar', 'Menunggu Verifikasi', 'Aktif', 'Selesai', 'Dibatalkan', 'Ditolak'];
@@ -28,6 +29,273 @@ function calculateOrderPaymentDeadline(string $createdAt, string $startDate): st
     $deadline24h = (new DateTimeImmutable($createdAt))->modify('+24 hours');
     $deadlineBeforeStart = (new DateTimeImmutable($startDate . ' 00:00:00'))->modify('-1 second');
     return ($deadlineBeforeStart < $deadline24h ? $deadlineBeforeStart : $deadline24h)->format('Y-m-d H:i:s');
+}
+
+function getOrderDeliveryDates(string $startDate, int $durationDays, string $applicableDays): array {
+    $current = new DateTimeImmutable($startDate);
+    $remaining = max(1, $durationDays);
+    $weekdaysOnly = ($applicableDays === 'Senin-Jumat');
+    $dates = [];
+
+    while ($remaining > 0) {
+        $dayOfWeek = (int) $current->format('N');
+        if (!$weekdaysOnly || $dayOfWeek <= 5) {
+            $dates[] = $current->format('Y-m-d');
+            $remaining--;
+        }
+        $current = $current->modify('+1 day');
+    }
+
+    return $dates;
+}
+
+function getSlotUsedCountsByDates(string $slot, array $targetDates, ?int $excludeOrderId = null): array {
+    if (empty($targetDates)) {
+        return [];
+    }
+
+    $counts = array_fill_keys($targetDates, 0);
+    $minDate = min($targetDates);
+    $maxDate = max($targetDates);
+    $targetMap = array_flip($targetDates);
+
+    $pdo = getDBConnection();
+    $sql = "SELECT o.order_id, o.start_date, p.duration_days, p.applicable_days
+            FROM orders o
+            JOIN packages p ON p.package_id = o.package_id
+            WHERE o.slot = :slot
+              AND o.status IN ('Belum Dibayar', 'Menunggu Verifikasi', 'Aktif')
+              AND o.start_date <= :max_date";
+    $params = [
+        'slot' => $slot,
+        'max_date' => $maxDate,
+    ];
+    if ($excludeOrderId !== null && $excludeOrderId > 0) {
+        $sql .= " AND o.order_id != :exclude_id";
+        $params['exclude_id'] = $excludeOrderId;
+    }
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+
+    foreach ($stmt->fetchAll() as $row) {
+        $endDate = calculateOrderEndDate(
+            $row['start_date'],
+            (int) $row['duration_days'],
+            $row['applicable_days']
+        );
+        if ($endDate < $minDate) {
+            continue;
+        }
+        $orderDates = getOrderDeliveryDates(
+            $row['start_date'],
+            (int) $row['duration_days'],
+            $row['applicable_days']
+        );
+        foreach ($orderDates as $d) {
+            if (isset($targetMap[$d])) {
+                $counts[$d]++;
+            }
+        }
+    }
+
+    return $counts;
+}
+
+function checkSlotCapacityForOrder(
+    string $startDate,
+    int $durationDays,
+    string $applicableDays,
+    string $slot,
+    ?int $excludeOrderId = null
+): array {
+    $maxPortions = getSlotCapacity($slot);
+    $deliveryDates = getOrderDeliveryDates($startDate, $durationDays, $applicableDays);
+    $usedByDate = getSlotUsedCountsByDates($slot, $deliveryDates, $excludeOrderId);
+
+    $fullDates = [];
+    $maxUsed = 0;
+    $minRemaining = $maxPortions;
+
+    foreach ($deliveryDates as $d) {
+        $used = (int) ($usedByDate[$d] ?? 0);
+        if ($used > $maxUsed) {
+            $maxUsed = $used;
+        }
+        $remaining = max(0, $maxPortions - $used);
+        if ($remaining < $minRemaining) {
+            $minRemaining = $remaining;
+        }
+        if ($used >= $maxPortions) {
+            $fullDates[] = [
+                'date' => $d,
+                'used' => $used,
+                'max' => $maxPortions,
+            ];
+        }
+    }
+
+    $available = empty($fullDates);
+    $message = null;
+    if (!$available) {
+        $firstFull = $fullDates[0];
+        $dt = new DateTimeImmutable($firstFull['date']);
+        $bulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        $tglLabel = sprintf('%d %s %s', (int) $dt->format('d'), $bulan[(int) $dt->format('n')], $dt->format('Y'));
+        $extraCount = count($fullDates) - 1;
+        $extraSuffix = $extraCount > 0 ? " (dan {$extraCount} tanggal berikutnya)" : '';
+        $message = "Kuota pengantaran slot {$slot} sudah penuh pada {$tglLabel}{$extraSuffix} ({$firstFull['used']}/{$firstFull['max']} porsi). Silakan pilih slot waktu atau tanggal mulai lain.";
+    }
+
+    return [
+        'available' => $available,
+        'slot' => $slot,
+        'max_portions' => $maxPortions,
+        'max_used' => $maxUsed,
+        'min_remaining' => $minRemaining,
+        'full_dates' => $fullDates,
+        'message' => $message,
+    ];
+}
+
+function getSlotPeakUsageSummary(int $horizonDays = 30): array {
+    $today = new DateTimeImmutable('today');
+    $dates = [];
+    for ($i = 0; $i < max(1, $horizonDays); $i++) {
+        $dates[] = $today->modify("+{$i} days")->format('Y-m-d');
+    }
+
+    $capacities = getSlotCapacities();
+    $summary = [];
+    foreach (['Pagi', 'Siang', 'Malam'] as $slot) {
+        $usedByDate = getSlotUsedCountsByDates($slot, $dates);
+        $todayUsed = (int) ($usedByDate[$dates[0]] ?? 0);
+        $peakUsed = 0;
+        $peakDate = $dates[0];
+        foreach ($usedByDate as $d => $count) {
+            if ($count > $peakUsed) {
+                $peakUsed = $count;
+                $peakDate = $d;
+            }
+        }
+        $maxCap = (int) $capacities[$slot];
+        $summary[$slot] = [
+            'max_portions' => $maxCap,
+            'today_used' => $todayUsed,
+            'peak_used' => $peakUsed,
+            'peak_date' => $peakDate,
+            'exceeds_limit' => ($peakUsed > $maxCap),
+        ];
+    }
+
+    return $summary;
+}
+
+function getNearestAvailableDateSummary(int $maxLookaheadDays = 30): array {
+    $tomorrow = new DateTimeImmutable('tomorrow');
+    $horizon = max(1, $maxLookaheadDays);
+    $dates = [];
+    for ($i = 0; $i < $horizon; $i++) {
+        $dates[] = $tomorrow->modify("+{$i} days")->format('Y-m-d');
+    }
+
+    $capacities = getSlotCapacities();
+    $slots = ['Pagi', 'Siang', 'Malam'];
+    $usedBySlot = [];
+    foreach ($slots as $slot) {
+        $usedBySlot[$slot] = getSlotUsedCountsByDates($slot, $dates);
+    }
+
+    $chosenDate = $dates[0];
+    $found = false;
+    foreach ($dates as $d) {
+        foreach ($slots as $slot) {
+            $maxCap = (int) ($capacities[$slot] ?? 50);
+            $used = (int) ($usedBySlot[$slot][$d] ?? 0);
+            if ($used < $maxCap) {
+                $chosenDate = $d;
+                $found = true;
+                break 2;
+            }
+        }
+    }
+
+    $slotSummary = [];
+    foreach ($slots as $slot) {
+        $maxCap = (int) ($capacities[$slot] ?? 50);
+        $used = (int) ($usedBySlot[$slot][$chosenDate] ?? 0);
+        $remaining = max(0, $maxCap - $used);
+        $slotSummary[$slot] = [
+            'used' => $used,
+            'max' => $maxCap,
+            'remaining' => $remaining,
+            'available' => ($remaining > 0),
+        ];
+    }
+
+    return [
+        'found' => $found,
+        'date' => $chosenDate,
+        'is_tomorrow' => ($chosenDate === $dates[0]),
+        'slots' => $slotSummary,
+    ];
+}
+
+function findNearestAvailableStartDateForPackage(
+    int $durationDays,
+    string $applicableDays,
+    int $maxLookaheadDays = 30
+): string {
+    $cursor = new DateTimeImmutable('tomorrow');
+    $weekdaysOnly = ($applicableDays === 'Senin-Jumat');
+    $candidates = [];
+    $limit = max(1, $maxLookaheadDays);
+
+    while (count($candidates) < $limit) {
+        if (!$weekdaysOnly || (int) $cursor->format('N') <= 5) {
+            $candidates[] = $cursor->format('Y-m-d');
+        }
+        $cursor = $cursor->modify('+1 day');
+    }
+
+    $firstCandidate = $candidates[0];
+    $lastCandidate = $candidates[count($candidates) - 1];
+    $lastEndDate = calculateOrderEndDate($lastCandidate, $durationDays, $applicableDays);
+
+    $allDates = [];
+    $dCursor = new DateTimeImmutable($firstCandidate);
+    $dEnd = new DateTimeImmutable($lastEndDate);
+    while ($dCursor <= $dEnd) {
+        $allDates[] = $dCursor->format('Y-m-d');
+        $dCursor = $dCursor->modify('+1 day');
+    }
+
+    $capacities = getSlotCapacities();
+    $slots = ['Pagi', 'Siang', 'Malam'];
+    $usedBySlot = [];
+    foreach ($slots as $slot) {
+        $usedBySlot[$slot] = getSlotUsedCountsByDates($slot, $allDates);
+    }
+
+    foreach ($candidates as $candDate) {
+        $deliveryDates = getOrderDeliveryDates($candDate, $durationDays, $applicableDays);
+        foreach ($slots as $slot) {
+            $maxCap = (int) ($capacities[$slot] ?? 50);
+            $slotOk = true;
+            foreach ($deliveryDates as $d) {
+                $used = (int) ($usedBySlot[$slot][$d] ?? 0);
+                if ($used >= $maxCap) {
+                    $slotOk = false;
+                    break;
+                }
+            }
+            if ($slotOk) {
+                return $candDate;
+            }
+        }
+    }
+
+    return $firstCandidate;
 }
 
 function buildAdminOrderFilter(string $status = '', string $search = ''): array {
@@ -306,6 +574,27 @@ function createOrderPayment(int $orderId, int $userId, string $proofFilename): a
             if (date('Y-m-d') >= $startDate) {
                 $pdo->rollBack();
                 return ['ok' => false, 'message' => 'Tanggal mulai langganan sudah terlewati sehingga bukti pembayaran tidak dapat diunggah ulang.'];
+            }
+            $stmtPkg = $pdo->prepare(
+                "SELECT p.duration_days, p.applicable_days, o.slot
+                 FROM orders o
+                 JOIN packages p ON p.package_id = o.package_id
+                 WHERE o.order_id = :oid LIMIT 1"
+            );
+            $stmtPkg->execute(['oid' => $orderId]);
+            $pkgRow = $stmtPkg->fetch();
+            if ($pkgRow) {
+                $capCheck = checkSlotCapacityForOrder(
+                    $startDate,
+                    (int) $pkgRow['duration_days'],
+                    (string) $pkgRow['applicable_days'],
+                    (string) $pkgRow['slot'],
+                    $orderId
+                );
+                if (!$capCheck['available']) {
+                    $pdo->rollBack();
+                    return ['ok' => false, 'message' => $capCheck['message']];
+                }
             }
         } else {
             $pdo->rollBack();

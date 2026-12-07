@@ -1,8 +1,11 @@
 <?php
 require_once __DIR__ . '/../models/UserModel.php';
 require_once __DIR__ . '/../models/BankAccountModel.php';
+require_once __DIR__ . '/../models/SettingModel.php';
+require_once __DIR__ . '/../models/OrderModel.php';
 
 requireRole('Admin');
+autoCompleteExpiredOrders();
 
 $adminId = currentUser()['user_id'];
 $admin = findUserById($adminId);
@@ -15,7 +18,7 @@ if (!$admin || $admin['role'] !== 'Admin') {
     redirect('index.php?page=login');
 }
 
-$validTabs = ['profil', 'password', 'bank'];
+$validTabs = ['profil', 'password', 'bank', 'kapasitas'];
 $settingsUrl = static function (string $tab) : string {
     return 'index.php?page=admin-settings&tab=' . $tab;
 };
@@ -271,6 +274,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect($url);
     }
 
+    if ($action === 'update_slot_capacities') {
+        $url = $settingsUrl('kapasitas');
+        $rawValues = [
+            'max_pagi' => trim((string) ($_POST['max_pagi'] ?? '')),
+            'max_siang' => trim((string) ($_POST['max_siang'] ?? '')),
+            'max_malam' => trim((string) ($_POST['max_malam'] ?? '')),
+        ];
+        $labels = [
+            'max_pagi' => 'Kapasitas Slot Pagi',
+            'max_siang' => 'Kapasitas Slot Siang',
+            'max_malam' => 'Kapasitas Slot Malam',
+        ];
+        $errors = [];
+        $parsed = [];
+
+        foreach ($rawValues as $fieldKey => $rawVal) {
+            if ($rawVal === '') {
+                $errors[$fieldKey] = $labels[$fieldKey] . ' wajib diisi.';
+            } elseif (!ctype_digit($rawVal)) {
+                $errors[$fieldKey] = $labels[$fieldKey] . ' harus berupa bilangan bulat positif.';
+            } else {
+                $num = (int) $rawVal;
+                if ($num < MIN_SLOT_CAPACITY || $num > MAX_SLOT_CAPACITY) {
+                    $errors[$fieldKey] = $labels[$fieldKey] . ' harus antara ' . MIN_SLOT_CAPACITY . ' hingga ' . MAX_SLOT_CAPACITY . ' porsi.';
+                } else {
+                    $parsed[$fieldKey] = $num;
+                }
+            }
+        }
+
+        if (!empty($errors)) {
+            redirectWithErrors($url, $errors, array_merge(['section' => 'kapasitas'], $rawValues));
+        }
+
+        if (!updateSlotCapacities($parsed['max_pagi'], $parsed['max_siang'], $parsed['max_malam'])) {
+            setFlash('danger', 'Kapasitas slot gagal disimpan. Silakan coba lagi.');
+            redirect($url);
+        }
+
+        $peakAfter = getSlotPeakUsageSummary(30);
+        $exceededSlots = [];
+        foreach ($peakAfter as $slotName => $info) {
+            if (!empty($info['exceeds_limit'])) {
+                $exceededSlots[] = "{$slotName} ({$info['peak_used']}/{$info['max_portions']} porsi)";
+            }
+        }
+
+        if (!empty($exceededSlots)) {
+            setFlash('warning', 'Kapasitas slot disimpan. Catatan: pesanan aktif saat ini melebihi batas baru pada slot ' . implode(', ', $exceededSlots) . '. Pesanan lama tetap diproses dan pemesanan baru pada tanggal tersebut otomatis ditutup.');
+        } else {
+            setFlash('success', 'Kapasitas maksimum porsi harian per slot berhasil diperbarui.');
+        }
+        redirect($url);
+    }
+
     redirect($settingsUrl('profil'));
 }
 
@@ -288,8 +346,11 @@ $profile = [
 $old = getOldInput();
 $profileForm = (($old['section'] ?? '') === 'profil') ? array_merge($profile, $old) : $profile;
 $bankOld = (($old['section'] ?? '') === 'bank') ? $old : [];
+$capacityOld = (($old['section'] ?? '') === 'kapasitas') ? $old : [];
 
 $banks = getAllBankAccounts();
+$slotCapacities = getSlotCapacities();
+$slotPeakSummary = getSlotPeakUsageSummary(30);
 
 render('admin/settings', [
     'title' => 'Pengaturan - MealMate',
@@ -297,6 +358,9 @@ render('admin/settings', [
     'profile' => $profile,
     'form' => $profileForm,
     'bankOld' => $bankOld,
+    'capacityOld' => $capacityOld,
     'banks' => $banks,
+    'slotCapacities' => $slotCapacities,
+    'slotPeakSummary' => $slotPeakSummary,
     'errors' => getValidationErrors(),
 ], 'admin');

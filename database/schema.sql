@@ -80,3 +80,9 @@ CREATE TABLE IF NOT EXISTS bank_accounts (
     branch VARCHAR(50) NOT NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS slot_capacities (
+    slot ENUM('Pagi', 'Siang', 'Malam') PRIMARY KEY,
+    max_portions INT NOT NULL DEFAULT 50,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
