@@ -31,6 +31,13 @@
             <div class="payment-total-box mb-3">
                 <div class="payment-total-label">Total Pembayaran</div>
                 <div class="payment-total-value"><?= formatRupiah((int) $order['total_price']) ?></div>
+                <?php if (!empty($paymentDeadlineText)): ?>
+                    <div class="small text-muted mt-1">
+                        <i class="bi bi-clock me-1"></i>
+                        <?= !empty($isReupload) ? 'Batas Unggah Ulang:' : 'Batas Pembayaran:' ?>
+                        <strong class="text-dark"><?= escape($paymentDeadlineText) ?></strong>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <section class="mb-3">

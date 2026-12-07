@@ -24,6 +24,12 @@ function calculateOrderEndDate(string $startDate, int $durationDays, string $app
     return $current->format('Y-m-d');
 }
 
+function calculateOrderPaymentDeadline(string $createdAt, string $startDate): string {
+    $deadline24h = (new DateTimeImmutable($createdAt))->modify('+24 hours');
+    $deadlineBeforeStart = (new DateTimeImmutable($startDate . ' 00:00:00'))->modify('-1 second');
+    return ($deadlineBeforeStart < $deadline24h ? $deadlineBeforeStart : $deadline24h)->format('Y-m-d H:i:s');
+}
+
 function buildAdminOrderFilter(string $status = '', string $search = ''): array {
     $conditions = [];
     $params = [];
@@ -265,7 +271,7 @@ function createOrderPayment(int $orderId, int $userId, string $proofFilename): a
         $pdo->beginTransaction();
 
         $stmtLock = $pdo->prepare(
-            "SELECT status, start_date FROM orders WHERE order_id = :oid AND user_id = :uid FOR UPDATE"
+            "SELECT status, start_date, created_at FROM orders WHERE order_id = :oid AND user_id = :uid FOR UPDATE"
         );
         $stmtLock->execute(['oid' => $orderId, 'uid' => $userId]);
         $orderRow = $stmtLock->fetch();
@@ -277,8 +283,19 @@ function createOrderPayment(int $orderId, int $userId, string $proofFilename): a
 
         $status = (string) $orderRow['status'];
         $startDate = (string) $orderRow['start_date'];
+        $createdAt = (string) $orderRow['created_at'];
 
         if ($status === 'Belum Dibayar') {
+            $deadlineTs = strtotime(calculateOrderPaymentDeadline($createdAt, $startDate));
+            if (date('Y-m-d') >= $startDate || ($deadlineTs !== false && time() > $deadlineTs)) {
+                $stmtExpire = $pdo->prepare(
+                    "UPDATE orders SET status = 'Dibatalkan'
+                     WHERE order_id = :oid AND user_id = :uid AND status = 'Belum Dibayar'"
+                );
+                $stmtExpire->execute(['oid' => $orderId, 'uid' => $userId]);
+                $pdo->commit();
+                return ['ok' => false, 'message' => 'Batas waktu pembayaran telah berakhir. Pesanan otomatis dibatalkan.'];
+            }
             $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM payments WHERE order_id = :oid");
             $stmtCheck->execute(['oid' => $orderId]);
             if ((int) $stmtCheck->fetchColumn() > 0) {
@@ -404,7 +421,10 @@ function autoCancelExpiredUnpaidOrders(): int {
         "UPDATE orders
          SET status = 'Dibatalkan'
          WHERE status = 'Belum Dibayar'
-           AND created_at <= DATE_SUB(NOW(), INTERVAL 24 HOUR)"
+           AND (
+               created_at <= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+               OR start_date <= CURDATE()
+           )"
     );
     $stmt->execute();
 

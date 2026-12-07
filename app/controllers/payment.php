@@ -23,14 +23,19 @@ if (!$order) {
 }
 
 $detailUrl = 'index.php?page=order-detail&id=' . $orderId;
-$isFirstPayment = ($order['status'] === 'Belum Dibayar' && empty($order['payment_id']));
-$isRejectedOrder = ($order['status'] === 'Ditolak');
 $isBeforeStartDate = (date('Y-m-d') < (string) $order['start_date']);
+$paymentDeadlineStr = calculateOrderPaymentDeadline((string) $order['created_at'], (string) $order['start_date']);
+$paymentDeadlineTs = strtotime($paymentDeadlineStr);
+$isWithinDeadline = ($paymentDeadlineTs !== false && time() <= $paymentDeadlineTs);
+$isFirstPayment = ($order['status'] === 'Belum Dibayar' && empty($order['payment_id']) && $isBeforeStartDate && $isWithinDeadline);
+$isRejectedOrder = ($order['status'] === 'Ditolak');
 $canReupload = ($isRejectedOrder && $isBeforeStartDate);
 
 if (!$isFirstPayment && !$canReupload) {
     if ($isRejectedOrder && !$isBeforeStartDate) {
         setFlash('warning', 'Tanggal mulai langganan sudah terlewati sehingga bukti pembayaran tidak dapat diunggah ulang. Silakan buat pesanan baru.');
+    } elseif ($order['status'] === 'Belum Dibayar') {
+        setFlash('warning', 'Batas waktu pembayaran telah berakhir. Pesanan tidak dapat dibayar lagi.');
     } else {
         setFlash('warning', 'Pesanan ini tidak dapat dibayar. Bukti pembayaran sudah dikirim atau status pesanan telah berubah.');
     }
@@ -90,6 +95,12 @@ $bankLogoUrl = (!empty($bankAccount['logo']) && is_file(__DIR__ . '/../../public
 $maxUploadBytes = 2097152; // 2 MB
 $maxUploadMb = round($maxUploadBytes / 1048576, 1);
 
+$reuploadDeadlineTs = strtotime((string) $order['start_date'] . ' 00:00:00') - 1;
+$activeDeadlineTs = $canReupload ? $reuploadDeadlineTs : $paymentDeadlineTs;
+$paymentDeadlineText = $activeDeadlineTs
+    ? formatDateIndo(date('Y-m-d', $activeDeadlineTs), true) . ', ' . date('H:i', $activeDeadlineTs) . ' WIB'
+    : '-';
+
 render('customer/payment', [
     'title' => $canReupload ? 'Unggah Ulang Bukti Bayar - MealMate' : 'Pembayaran Pesanan - MealMate',
     'page' => 'payment',
@@ -103,5 +114,6 @@ render('customer/payment', [
     'maxUploadMb' => $maxUploadMb,
     'isReupload' => $canReupload,
     'rejectionReason' => (string) ($order['rejection_reason'] ?? ''),
+    'paymentDeadlineText' => $paymentDeadlineText,
     'errors' => getValidationErrors(),
 ]);

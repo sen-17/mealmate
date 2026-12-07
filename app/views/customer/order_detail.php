@@ -4,6 +4,14 @@ $packageImg = !empty($order['package_image']) ? './assets/img/' . $order['packag
 $status = $order['status'];
 $isUnpaid = ($status === 'Belum Dibayar' && empty($order['payment_id']));
 $canReuploadProof = ($status === 'Ditolak' && date('Y-m-d') < (string) $order['start_date']);
+$paymentDeadlineTs = strtotime(calculateOrderPaymentDeadline((string) $order['created_at'], (string) $order['start_date']));
+$paymentDeadlineFormatted = $paymentDeadlineTs
+    ? formatDateIndo(date('Y-m-d', $paymentDeadlineTs), true) . ', ' . date('H:i', $paymentDeadlineTs) . ' WIB'
+    : '-';
+$reuploadDeadlineTs = strtotime((string) $order['start_date'] . ' 00:00:00') - 1;
+$reuploadDeadlineFormatted = $reuploadDeadlineTs
+    ? formatDateIndo(date('Y-m-d', $reuploadDeadlineTs), true) . ', ' . date('H:i', $reuploadDeadlineTs) . ' WIB'
+    : '-';
 
 $slotTimeMap = [
     'Pagi' => '06.00 - 09.00 WIB',
@@ -17,7 +25,7 @@ $statusBannerMap = [
         'theme' => 'unpaid',
         'icon' => 'bi-wallet2',
         'title' => 'Belum Dibayar',
-        'desc' => 'Pesanan Anda berhasil disimpan. Selesaikan pembayaran dan unggah bukti transfer dalam 24 jam agar pesanan tidak dibatalkan otomatis.',
+        'desc' => 'Pesanan Anda berhasil disimpan. Selesaikan pembayaran dan unggah bukti transfer sebelum batas waktu agar pesanan tidak dibatalkan otomatis.',
     ],
     'Menunggu Verifikasi' => [
         'theme' => 'pending',
@@ -75,10 +83,19 @@ $backUrl = file_exists(__DIR__ . '/../../controllers/orders.php') ? 'index.php?p
                     <div>
                         <h2 class="status-banner-title mb-1"><?= htmlspecialchars($banner['title']) ?></h2>
                         <p class="status-banner-desc mb-0"><?= htmlspecialchars($banner['desc']) ?></p>
-                        <?php if ($status === 'Ditolak' && !empty($order['rejection_reason'])): ?>
+                        <?php if ($isUnpaid): ?>
+                            <div class="mt-2 small fw-semibold text-dark">
+                                <i class="bi bi-clock me-1"></i>Batas Pembayaran: <?= htmlspecialchars($paymentDeadlineFormatted) ?>
+                            </div>
+                        <?php elseif ($status === 'Ditolak' && !empty($order['rejection_reason'])): ?>
                             <div class="mt-2 small text-danger fw-semibold">
                                 Alasan Penolakan: "<?= htmlspecialchars($order['rejection_reason']) ?>"
                             </div>
+                            <?php if ($canReuploadProof): ?>
+                                <div class="mt-1 small fw-semibold text-dark">
+                                    <i class="bi bi-clock me-1"></i>Batas Unggah Ulang: <?= htmlspecialchars($reuploadDeadlineFormatted) ?>
+                                </div>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
                 </div>
