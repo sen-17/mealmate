@@ -142,6 +142,21 @@ function updateCustomerProfile(int $userId, string $name, string $email, string 
     ]);
 }
 
+function updateAdminProfile(int $userId, string $name, string $email, string $phone): bool {
+    $pdo = getDBConnection();
+    $stmt = $pdo->prepare(
+        "UPDATE users
+         SET name = :name, email = :email, phone_number = :phone
+         WHERE user_id = :id AND role = 'Admin'"
+    );
+    return $stmt->execute([
+        'id' => $userId,
+        'name' => trim($name),
+        'email' => strtolower(trim($email)),
+        'phone' => trim($phone),
+    ]);
+}
+
 function buildCustomerSearchFilter(string $search): array {
     $where = "WHERE role = 'Pelanggan'";
     $params = [];

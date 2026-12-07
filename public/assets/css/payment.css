@@ -96,11 +96,12 @@
 }
 
 .payment-bank-logo-text {
-    color: #0060AF;
-    font-size: 1.5rem;
+    color: #1E2923;
+    font-size: 1.15rem;
     font-weight: 800;
-    font-style: italic;
-    letter-spacing: -0.5px;
+    font-style: normal;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
 }
 
 .payment-bank-details {

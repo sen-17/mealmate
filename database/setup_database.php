@@ -81,6 +81,7 @@ try {
         $pdo->exec("TRUNCATE TABLE packages");
         $pdo->exec("TRUNCATE TABLE menus");
         $pdo->exec("TRUNCATE TABLE users");
+        $pdo->exec("TRUNCATE TABLE bank_accounts");
         $pdo->exec("SET FOREIGN_KEY_CHECKS = 1");
         echo "Data lama berhasil di-reset.\n";
     }

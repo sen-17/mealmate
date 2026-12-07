@@ -15,6 +15,10 @@ $currentPage = $_GET['page'] ?? 'admin-dashboard';
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Kaushan+Script&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./assets/css/style.css">
     <link rel="stylesheet" href="./assets/css/admin.css">
+    <?php if ($currentPage === 'admin-settings'): ?>
+        <link rel="stylesheet" href="./assets/css/profile.css">
+        <link rel="stylesheet" href="./assets/css/admin-settings.css">
+    <?php endif; ?>
 </head>
 <body class="admin-body">
     <div class="admin-layout d-flex min-vh-100 w-100">

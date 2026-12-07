@@ -1,0 +1,383 @@
+.settings-tabs {
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+}
+
+.settings-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.settings-tabs .nav-link {
+    border-radius: 999px;
+    border: 1px solid #E2DDD1;
+    background-color: #FFFFFF;
+    color: #4A524D;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 18px;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.settings-tabs .nav-link:hover {
+    border-color: #13523C;
+    color: #13523C;
+}
+
+.settings-tabs .nav-link.active {
+    background-color: #13523C;
+    border-color: #13523C;
+    color: #FFFFFF;
+}
+
+.settings-input-wrap {
+    position: relative;
+}
+
+.settings-input-icon {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    color: #134A32;
+    font-size: 16px;
+    line-height: 1;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.settings-input.form-control {
+    height: auto;
+    padding: 0.7rem 0.9rem 0.7rem 2.5rem;
+    background-color: #FBFAF8;
+    border: 1px solid #E6E1D6;
+    border-radius: 10px;
+    color: #134A32;
+    font-size: 13px;
+}
+
+.settings-input.form-control:focus {
+    background-color: #FFFFFF;
+}
+
+/* matikan ikon validasi bawaan Bootstrap */
+.settings-input.form-control.is-invalid,
+.settings-input.form-control.is-invalid:focus {
+    background-image: none;
+    padding-right: 0.9rem;
+    border-color: #DC3545 !important;
+}
+
+.settings-input.form-control.has-toggle,
+.settings-input.form-control.has-toggle.is-invalid,
+.settings-input.form-control.has-toggle.is-invalid:focus {
+    padding-right: 2.75rem;
+}
+
+.settings-toggle {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    bottom: 0;
+    width: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #7D827E;
+    z-index: 3;
+}
+
+.settings-toggle:hover {
+    color: #13523C;
+}
+
+.settings-summary {
+    display: flex;
+    flex-direction: column;
+}
+
+.settings-name-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 1.25rem;
+}
+
+.settings-name-row .profile-name {
+    margin: 0;
+    font-size: 22px;
+    text-align: center;
+}
+
+.settings-role-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background-color: #E3EFE6;
+    color: #13523C;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.settings-summary .profile-info {
+    margin-bottom: 1.5rem;
+}
+
+
+.settings-guide-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 1rem;
+    border-radius: 50%;
+    background-color: #E3EFE6;
+    color: #13523C;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+}
+
+.settings-guide-title {
+    margin: 0 0 6px;
+    color: #195B55;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.settings-guide-sub {
+    margin: 0 0 1.25rem;
+    color: #7A8F86;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.settings-guide-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.settings-guide-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: #43535A;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.settings-guide-list li i {
+    margin-top: 2px;
+    color: #1A6B46;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.settings-guide-list strong {
+    color: #195B55;
+}
+
+.settings-bank-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 16px;
+    padding: 14px 18px;
+    background-color: #FCFBF8;
+    border: 1px solid #EFECE4;
+    border-radius: 14px;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.settings-bank-card.is-active {
+    background-color: #F4F9F5;
+    border-color: #BFDCCB;
+}
+
+.settings-bank-logo {
+    width: 64px;
+    height: 46px;
+    padding: 6px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #FFFFFF;
+    border: 1px solid #EFECE4;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.settings-bank-logo img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.settings-bank-logo.is-fallback {
+    background-color: #E3EFE6;
+    border-color: #E3EFE6;
+    color: #13523C;
+    font-size: 1.2rem;
+}
+
+.settings-bank-main {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.settings-bank-name {
+    color: #12201A;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.settings-bank-number {
+    color: #13523C;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    overflow-wrap: anywhere;
+}
+
+.settings-bank-meta {
+    color: #6C736F;
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+.settings-bank-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.settings-bank-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* switch: reset layout .form-check bawaan agar urutan label bisa diatur */
+.settings-switch-wrap.form-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    margin: 0;
+    padding-left: 0;
+}
+
+.settings-switch-wrap .form-check-input.settings-switch {
+    float: none;
+    margin: 0;
+    flex-shrink: 0;
+    width: 2.6em;
+    height: 1.35em;
+    cursor: pointer;
+}
+
+.settings-switch:checked {
+    background-color: #13523C;
+    border-color: #13523C;
+}
+
+.settings-switch:disabled {
+    opacity: 1;
+    cursor: default;
+}
+
+.settings-bank-label {
+    min-width: 96px;
+    margin: 0;
+    color: #6C736F;
+    font-size: 12.5px;
+    white-space: nowrap;
+    cursor: pointer;
+    text-align: right;
+}
+
+.settings-bank-label.is-on {
+    color: #13523C;
+    font-weight: 600;
+    cursor: default;
+}
+
+.settings-bank-card .admin-action-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+@media (max-width: 767.98px) {
+    .settings-bank-controls {
+        width: 100%;
+        justify-content: space-between;
+        margin-left: 0;
+        padding-top: 10px;
+        border-top: 1px dashed #E3DED2;
+    }
+
+    .settings-bank-label {
+        min-width: 0;
+        text-align: left;
+    }
+}
+
+.settings-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 18px;
+    background-color: #F6F8F0;
+    border: 1px dashed #B8D0C1;
+    border-radius: 14px;
+}
+
+.settings-callout-icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background-color: #E3EFE6;
+    color: #13523C;
+    font-size: 1rem;
+}
+
+.settings-callout-title {
+    margin-bottom: 6px;
+    color: #195B55;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.settings-callout-list {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: #43535A;
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+.settings-callout-list li + li {
+    margin-top: 4px;
+}
+
+.settings-callout-list strong {
+    color: #195B55;
+}

@@ -71,3 +71,12 @@ CREATE TABLE IF NOT EXISTS reviews (
     FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (menu_id) REFERENCES menus(menu_id) ON DELETE CASCADE ON UPDATE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS bank_accounts (
+    bank_id INT AUTO_INCREMENT PRIMARY KEY,
+    bank_name VARCHAR(50) NOT NULL,
+    account_number VARCHAR(30) NOT NULL,
+    account_holder VARCHAR(100) NOT NULL,
+    branch VARCHAR(50) NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 0
+);

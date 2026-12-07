@@ -117,3 +117,18 @@ ON DUPLICATE KEY UPDATE
     menu_id  = VALUES(menu_id),
     rating   = VALUES(rating),
     comment  = VALUES(comment);
+
+-- 8. Rekening Bank Demo (hanya 1 rekening aktif)
+INSERT INTO bank_accounts (bank_id, bank_name, account_number, account_holder, branch, is_active) VALUES
+(1, 'BCA',     '123456789012',  'Meal Mate', 'Batam',        0),
+(2, 'Mandiri', '1400012345678', 'Meal Mate', 'Batam Center', 0)
+ON DUPLICATE KEY UPDATE
+    bank_name      = VALUES(bank_name),
+    account_number = VALUES(account_number),
+    account_holder = VALUES(account_holder),
+    branch         = VALUES(branch);
+
+-- Aktifkan BCA hanya jika belum ada rekening aktif
+UPDATE bank_accounts
+SET is_active = 1
+WHERE bank_id = 1 AND (SELECT c FROM (SELECT COUNT(*) AS c FROM bank_accounts WHERE is_active = 1) AS t) = 0;

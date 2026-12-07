@@ -38,6 +38,7 @@ $routeMap = [
     'admin-reports' => $controllersDir . 'admin_reports.php',
     'admin-reviews' => $controllersDir . 'admin_reviews.php',
     'admin-search' => $controllersDir . 'admin_search.php',
+    'admin-settings' => $controllersDir . 'admin_settings.php',
 ];
 
 if (isset($routeMap[$page]) && file_exists($routeMap[$page])) {
