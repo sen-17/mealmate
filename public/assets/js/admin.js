@@ -249,6 +249,7 @@ function openDeleteCustomerModal(btn) {
 }
 
 document.addEventListener('submit', function (e) {
+    if (e.defaultPrevented) return;
     var btn = e.target.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
 });
