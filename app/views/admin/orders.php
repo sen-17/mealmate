@@ -91,7 +91,7 @@ $formatTgl = static function (string $dateStr, bool $withTime = false) use ($bul
                             </td>
                             <td class="admin-ord-pkg-cell" data-label="Paket">
                                 <div class="fw-semibold text-dark"><?= htmlspecialchars($ord['package_name']) ?></div>
-                                <div class="text-muted" style="font-size: 11.5px;">(<?= (int) $ord['duration_days'] ?> hari • <?= htmlspecialchars($ord['slot']) ?>)</div>
+                                <div class="text-muted" style="font-size: 11.5px;">(<?= (int) $ord['snapshot_duration_days'] ?> hari • <?= htmlspecialchars($ord['slot']) ?>)</div>
                             </td>
                             <td class="admin-ord-date-cell" data-label="Tanggal Mulai">
                                 <span class="text-dark"><?= htmlspecialchars($formatTgl($ord['start_date'])) ?></span>

@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS orders (
     package_id INT NOT NULL,
     start_date DATE NOT NULL,
     end_date DATE NULL,
+    applicable_days ENUM('Senin-Jumat', 'Senin-Minggu') NULL,
     slot ENUM('Pagi', 'Siang', 'Malam') NOT NULL,
     delivery_address TEXT NOT NULL,
     notes TEXT,

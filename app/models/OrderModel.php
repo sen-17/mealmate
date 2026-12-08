@@ -27,6 +27,38 @@ function calculateOrderEndDate(string $startDate, int $durationDays, string $app
     return $current->format('Y-m-d');
 }
 
+function calculateOrderDurationDays(string $startDate, ?string $endDate, string $applicableDays, int $fallbackDays = 1): int {
+    if ($endDate === null || $endDate === '') {
+        return max(1, $fallbackDays);
+    }
+
+    try {
+        $start = new DateTimeImmutable($startDate);
+        $end = new DateTimeImmutable($endDate);
+    } catch (Throwable $e) {
+        return max(1, $fallbackDays);
+    }
+
+    if ($end < $start) {
+        return max(1, $fallbackDays);
+    }
+
+    if ($applicableDays !== 'Senin-Jumat') {
+        return (int) $start->diff($end)->days + 1;
+    }
+
+    $days = 0;
+    $curr = $start;
+    while ($curr <= $end) {
+        if ((int) $curr->format('N') <= 5) {
+            $days++;
+        }
+        $curr = $curr->modify('+1 day');
+    }
+
+    return max(1, $days);
+}
+
 function calculateOrderPaymentDeadline(string $createdAt, string $startDate): string {
     $deadline24h = (new DateTimeImmutable($createdAt))->modify('+24 hours');
     $deadlineBeforeStart = (new DateTimeImmutable($startDate . ' 00:00:00'))->modify('-1 second');
@@ -72,7 +104,7 @@ function getSlotUsedCountsByDates(string $slot, array $targetDates, ?int $exclud
     $targetMap = array_flip($targetDates);
 
     $pdo = getDBConnection();
-    $sql = "SELECT o.order_id, o.start_date, o.end_date, p.duration_days, p.applicable_days
+    $sql = "SELECT o.order_id, o.start_date, o.end_date, p.duration_days, COALESCE(o.applicable_days, p.applicable_days) AS applicable_days
             FROM orders o
             JOIN packages p ON p.package_id = o.package_id
             WHERE o.slot = :slot
@@ -439,9 +471,9 @@ function getAdminOrders(string $status = '', string $search = '', int $limit = 1
     $pdo = getDBConnection();
     [$where, $params] = buildAdminOrderFilter($status, $search);
     $stmt = $pdo->prepare(
-        "SELECT o.order_id, o.start_date, o.slot, o.total_price, o.status, o.created_at,
+        "SELECT o.order_id, o.start_date, o.end_date, o.slot, o.total_price, o.status, o.created_at,
                 u.name AS customer_name, u.phone_number AS customer_phone,
-                p.package_name, p.duration_days, p.applicable_days,
+                p.package_name, p.duration_days, COALESCE(o.applicable_days, p.applicable_days) AS applicable_days,
                 pay.payment_id, pay.payment_proof, pay.status AS payment_status
          FROM orders o
          JOIN users u ON u.user_id = o.user_id
@@ -457,7 +489,23 @@ function getAdminOrders(string $status = '', string $search = '', int $limit = 1
     $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
     $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
     $stmt->execute();
-    return $stmt->fetchAll();
+    $rows = $stmt->fetchAll();
+    foreach ($rows as &$row) {
+        $endDate = $row['end_date'] ?? calculateOrderEndDate(
+            $row['start_date'],
+            (int) $row['duration_days'],
+            $row['applicable_days']
+        );
+        $row['snapshot_duration_days'] = calculateOrderDurationDays(
+            $row['start_date'],
+            $endDate,
+            $row['applicable_days'],
+            (int) $row['duration_days']
+        );
+    }
+    unset($row);
+
+    return $rows;
 }
 
 function getOrderWithDetailsById(int $orderId, ?int $userId = null): ?array {
@@ -466,7 +514,7 @@ function getOrderWithDetailsById(int $orderId, ?int $userId = null): ?array {
                    o.delivery_address, o.notes, o.total_price, o.status, o.created_at,
                    u.name AS customer_name, u.email AS customer_email, u.phone_number AS customer_phone,
                    p.package_name, p.description AS package_description, p.price AS package_price,
-                   p.image AS package_image, p.duration_days, p.applicable_days,
+                   p.image AS package_image, p.duration_days, COALESCE(o.applicable_days, p.applicable_days) AS applicable_days,
                    pay.payment_id, pay.payment_proof, pay.status AS payment_status, pay.rejection_reason
             FROM orders o
             JOIN users u ON u.user_id = o.user_id
@@ -498,6 +546,12 @@ function getOrderWithDetailsById(int $orderId, ?int $userId = null): ?array {
         $row['start_date'],
         (int) $row['duration_days'],
         $row['applicable_days']
+    );
+    $row['snapshot_duration_days'] = calculateOrderDurationDays(
+        $row['start_date'],
+        $row['end_date'],
+        $row['applicable_days'],
+        (int) $row['duration_days']
     );
 
     return $row;
@@ -555,14 +609,15 @@ function createCustomerOrderWithQuotaCheck(
         }
 
         $stmt = $pdo->prepare(
-            "INSERT INTO orders (user_id, package_id, start_date, end_date, slot, delivery_address, notes, total_price, status)
-             VALUES (:user_id, :package_id, :start_date, :end_date, :slot, :delivery_address, :notes, :total_price, 'Belum Dibayar')"
+            "INSERT INTO orders (user_id, package_id, start_date, end_date, applicable_days, slot, delivery_address, notes, total_price, status)
+             VALUES (:user_id, :package_id, :start_date, :end_date, :applicable_days, :slot, :delivery_address, :notes, :total_price, 'Belum Dibayar')"
         );
         $stmt->execute([
             'user_id' => $userId,
             'package_id' => (int) $package['package_id'],
             'start_date' => $startDate,
             'end_date' => $endDate,
+            'applicable_days' => $applicableDays,   
             'slot' => $slot,
             'delivery_address' => trim($deliveryAddress),
             'notes' => ($notes !== null && trim($notes) !== '') ? trim($notes) : null,
@@ -652,7 +707,7 @@ function getCustomerOrders(int $userId, string $search = '', int $limit = 5, int
     [$where, $params] = buildCustomerOrderFilter($userId, $search);
     $stmt = $pdo->prepare(
         "SELECT o.order_id, o.start_date, o.end_date, o.slot, o.status, o.created_at,
-                p.package_name, p.image AS package_image, p.duration_days, p.applicable_days
+                p.package_name, p.image AS package_image, p.duration_days, COALESCE(o.applicable_days, p.applicable_days) AS applicable_days
          FROM orders o
          JOIN packages p ON p.package_id = o.package_id
          {$where}
@@ -672,6 +727,12 @@ function getCustomerOrders(int $userId, string $search = '', int $limit = 5, int
             $row['start_date'],
             (int) $row['duration_days'],
             $row['applicable_days']
+        );
+        $row['snapshot_duration_days'] = calculateOrderDurationDays(
+            $row['start_date'],
+            $row['end_date'],
+            $row['applicable_days'],
+            (int) $row['duration_days']
         );
     }
     unset($row);
@@ -724,7 +785,7 @@ function createOrderPayment(int $orderId, int $userId, string $proofFilename): a
             }
             lockSlotQuotaRow($pdo, (string) $orderRow['slot']);
             $stmtPkg = $pdo->prepare(
-                "SELECT p.duration_days, p.applicable_days, o.slot
+                "SELECT p.duration_days, COALESCE(o.applicable_days, p.applicable_days) AS applicable_days, o.slot
                  FROM orders o
                  JOIN packages p ON p.package_id = o.package_id
                  WHERE o.order_id = :oid LIMIT 1"
@@ -880,7 +941,7 @@ function autoCompleteExpiredOrders(): int {
 
     $pdo = getDBConnection();
     $stmt = $pdo->query(
-        "SELECT o.order_id, o.start_date, o.end_date, p.duration_days, p.applicable_days
+        "SELECT o.order_id, o.start_date, o.end_date, p.duration_days, COALESCE(o.applicable_days, p.applicable_days) AS applicable_days
          FROM orders o
          JOIN packages p ON p.package_id = o.package_id
          WHERE o.status = 'Aktif'"
@@ -949,7 +1010,7 @@ function getDailyDeliveries(string $date, string $slotFilter = 'Semua', string $
     $stmt = $pdo->prepare(
         "SELECT o.order_id, o.start_date, o.end_date, o.slot, o.delivery_address, o.notes,
                 u.user_id, u.name AS customer_name, u.phone_number AS customer_phone,
-                p.package_name, p.duration_days, p.applicable_days,
+                p.package_name, p.duration_days, COALESCE(o.applicable_days, p.applicable_days) AS applicable_days,
                 m.menu_id, m.menu_name, m.image AS menu_image
          FROM orders o
          JOIN users u ON u.user_id = o.user_id

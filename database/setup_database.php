@@ -65,9 +65,17 @@ function migrateSlotCapacitiesToSettings(PDO $pdo, string $db): void {
     echo "Nilai kapasitas dimigrasikan dari slot_capacities ke settings, tabel lama dihapus.\n";
 }
 
+function backfillOrderApplicableDays(PDO $pdo): int {
+    return (int) $pdo->exec(
+        "UPDATE orders o JOIN packages p ON p.package_id = o.package_id
+         SET o.applicable_days = p.applicable_days
+         WHERE o.applicable_days IS NULL"
+    );
+}
+
 function backfillOrderEndDates(PDO $pdo): int {
     $rows = $pdo->query(
-        "SELECT o.order_id, o.start_date, p.duration_days, p.applicable_days
+        "SELECT o.order_id, o.start_date, p.duration_days, COALESCE(o.applicable_days, p.applicable_days) AS applicable_days
          FROM orders o
          JOIN packages p ON p.package_id = o.package_id
          WHERE o.end_date IS NULL"
@@ -143,6 +151,10 @@ try {
             $pdo->exec("ALTER TABLE orders ADD COLUMN end_date DATE NULL AFTER start_date");
             echo "Kolom orders.end_date ditambahkan.\n";
         }
+        if (!dbColumnExists($pdo, $dbName, 'orders', 'applicable_days')) {
+            $pdo->exec("ALTER TABLE orders ADD COLUMN applicable_days ENUM('Senin-Jumat','Senin-Minggu') NULL AFTER end_date");
+            echo "Kolom orders.applicable_days ditambahkan.\n";
+        }
         if (!dbIndexExists($pdo, $dbName, 'orders', 'idx_orders_quota')) {
             $pdo->exec("ALTER TABLE orders ADD INDEX idx_orders_quota (slot, status, end_date)");
             echo "Index orders(slot, status, end_date) ditambahkan.\n";
@@ -206,6 +218,11 @@ try {
         }
     } else {
         echo "Data demo dilewati (jalankan dengan --demo untuk mengisi data demo).\n";
+    }
+
+    $filledDays = backfillOrderApplicableDays($pdo);
+    if ($filledDays > 0) {
+        echo "orders.applicable_days diisi untuk {$filledDays} pesanan.\n";
     }
 
     // isi end_date untuk pesanan yang belum punya (data lama / seed demo)

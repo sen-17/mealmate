@@ -56,7 +56,7 @@
                             <span class="order-card-label">Nama Paket</span>
                             <div class="order-card-pkgrow">
                                 <strong class="order-card-pkgname" title="<?= escape($ord['package_name']) ?>"><?= escape($ord['package_name']) ?></strong>
-                                <span class="order-card-badge"><?= (int) $ord['duration_days'] ?> hari</span>
+                                <span class="order-card-badge"><?= (int) $ord['snapshot_duration_days'] ?> hari</span>
                             </div>
                         </div>
 
