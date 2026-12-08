@@ -410,12 +410,6 @@ $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
             'Siang' => ['field' => 'max_siang', 'time' => '11.00 - 13.00 WIB', 'icon' => 'bi-sun', 'badge' => 'admin-slot-siang'],
             'Malam' => ['field' => 'max_malam', 'time' => '17.00 - 20.00 WIB', 'icon' => 'bi-moon-stars', 'badge' => 'admin-slot-malam'],
         ];
-        $overCapacityAlerts = [];
-        foreach (($slotPeakSummary ?? []) as $sName => $sInfo) {
-            if (!empty($sInfo['exceeds_limit'])) {
-                $overCapacityAlerts[] = "{$sName}: {$sInfo['peak_used']}/{$sInfo['max_portions']} porsi pada " . formatDateIndo($sInfo['peak_date'], true);
-            }
-        }
         ?>
         <div class="admin-card settings-card p-3 p-md-4 p-lg-5">
             <div class="profile-head mb-4">
@@ -423,14 +417,45 @@ $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
                 <p class="profile-subtitle mb-0">Tentukan kapasitas produksi dapur per slot pengantaran. Sistem otomatis memvalidasi ketersediaan kuota di seluruh rentang tanggal saat pelanggan melakukan checkout.</p>
             </div>
 
-            <?php if (!empty($overCapacityAlerts)): ?>
-                <div class="alert alert-warning d-flex align-items-start gap-2 rounded-3 py-2 px-3 small mb-4" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0"></i>
-                    <div>
-                        <strong>Pemakaian saat ini melebihi batas kapasitas:</strong> <?= escape(implode('; ', $overCapacityAlerts)) ?>.
-                        Pesanan yang sudah masuk tetap berjalan normal, dan pemesanan baru pada tanggal tersebut otomatis ditutup.
+            <?php if (($overCapacityTotal ?? 0) > 0): ?>
+                <div class="alert alert-warning rounded-3 py-3 px-3 small mb-4" role="alert">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0"></i>
+                        <div class="min-w-0">
+                            <div class="fw-semibold"><?= (int) $overCapacityTotal ?> jadwal melebihi batas kuota baru</div>
+                            <div>Pesanan lama tetap diproses normal, dan pemesanan baru pada jadwal tersebut otomatis ditutup.</div>
+
+                            <?php $ocIdx = 0; foreach ($overCapacityBySlot as $ocSlot => $ocGroups):
+                                if (empty($ocGroups)) { continue; }
+                                $ocIdx++;
+                                $ocId = 'ocSlot' . $ocIdx;
+                            ?>
+                                <div class="mt-2">
+                                        <a class="oc-toggle fw-semibold text-reset text-decoration-none" data-bs-toggle="collapse"
+                                        href="#<?= $ocId ?>" role="button" aria-expanded="false" aria-controls="<?= $ocId ?>">
+                                            Slot <?= escape($ocSlot) ?> (maks <?= (int) $ocGroups[0]['max'] ?> porsi)
+                                            <i class="bi bi-chevron-down oc-chevron"></i>
+                                        </a>
+                                        <ul class="collapse mb-0 mt-1 ps-4" id="<?= $ocId ?>">
+                                        <?php foreach ($ocGroups as $g): ?>
+                                            <li>
+                                                <?= $g['start'] === $g['end']
+                                                    ? escape(formatDateIndo($g['start'], true))
+                                                    : escape(formatDateIndo($g['start'], true) . ' - ' . formatDateIndo($g['end'], true)) ?>
+                                                (+<?= (int) $g['extra'] ?> ekstra)
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
                     </div>
                 </div>
+
+                <style>
+                    .oc-chevron { display: inline-block; transition: transform .2s; font-size: .8em; }
+                    .oc-toggle[aria-expanded="true"] .oc-chevron { transform: rotate(180deg); }
+                </style>
             <?php endif; ?>
 
             <form action="index.php?page=admin-settings&tab=kapasitas" method="POST" novalidate>
@@ -440,7 +465,7 @@ $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
                     <?php foreach ($slotFormItems as $slotName => $meta): ?>
                         <?php
                         $fieldName = $meta['field'];
-                        $currentLimit = (int) ($slotCapacities[$slotName] ?? 50);
+                        $currentLimit = (int) ($slotCapacities[$slotName] ?? DEFAULT_SLOT_CAPACITY);
                         $inputVal = $capacityOld[$fieldName] ?? (string) $currentLimit;
                         $usage = $slotPeakSummary[$slotName] ?? ['today_used' => 0, 'peak_used' => 0, 'peak_date' => date('Y-m-d'), 'exceeds_limit' => false];
                         $todayPct = $currentLimit > 0 ? min(100, (int) round(($usage['today_used'] / $currentLimit) * 100)) : 0;
@@ -450,7 +475,7 @@ $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
                         $hasErr = !empty($errs[$fieldName]);
                         ?>
                         <div class="col-12 col-lg-4">
-                            <div class="settings-capacity-card h-100 <?= !empty($usage['exceeds_limit']) ? 'is-warning' : '' ?>">
+                            <div class="settings-capacity-card h-100 <?= !empty($overCapacityBySlot[$slotName]) ? 'is-warning' : ''  ?>">
                                 <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
                                     <span class="admin-slot-badge <?= escape($meta['badge']) ?>">
                                         <i class="bi <?= escape($meta['icon']) ?> me-1"></i>Slot <?= escape($slotName) ?>
