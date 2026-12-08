@@ -41,12 +41,14 @@ CREATE TABLE IF NOT EXISTS orders (
     user_id INT NOT NULL,
     package_id INT NOT NULL,
     start_date DATE NOT NULL,
+    end_date DATE NULL,
     slot ENUM('Pagi', 'Siang', 'Malam') NOT NULL,
     delivery_address TEXT NOT NULL,
     notes TEXT,
     total_price INT NOT NULL,
     status ENUM('Belum Dibayar', 'Menunggu Verifikasi', 'Aktif', 'Selesai', 'Dibatalkan', 'Ditolak') NOT NULL DEFAULT 'Belum Dibayar',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_orders_quota (slot, status, end_date),
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (package_id) REFERENCES packages(package_id) ON DELETE CASCADE ON UPDATE CASCADE
 );
@@ -81,8 +83,7 @@ CREATE TABLE IF NOT EXISTS bank_accounts (
     is_active TINYINT(1) NOT NULL DEFAULT 0
 );
 
-CREATE TABLE IF NOT EXISTS slot_capacities (
-    slot ENUM('Pagi', 'Siang', 'Malam') PRIMARY KEY,
-    max_portions INT NOT NULL DEFAULT 50,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS settings (
+    setting_key VARCHAR(50) PRIMARY KEY,
+    setting_value VARCHAR(255) NOT NULL
 );
