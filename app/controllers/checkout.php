@@ -58,6 +58,11 @@ if (($_GET['check_availability'] ?? '') === '1') {
     exit;
 }
 
+if (countUnpaidOrdersByUser($currentUserId) >= MAX_UNPAID_ORDERS_PER_USER) {
+    setFlash('warning', 'Anda masih memiliki ' . MAX_UNPAID_ORDERS_PER_USER . ' pesanan yang belum dibayar. Selesaikan pembayaran atau batalkan salah satunya sebelum membuat pesanan baru.');
+    redirect('index.php?page=orders');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $startDate = trim((string) ($_POST['start_date'] ?? ''));
     $slot = trim((string) ($_POST['slot'] ?? ''));
@@ -120,26 +125,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
     }
 
-    try {
-        $newOrderId = createCustomerOrder(
-            $currentUserId,
-            (int) $package['package_id'],
-            $startDate,
-            $slot,
-            $deliveryAddress,
-            $notes !== '' ? $notes : null,
-            (int) $package['price']
-        );
-        setFlash('success', 'Pesanan berhasil dibuat. Silakan periksa rincian pesanan dan lanjutkan ke pembayaran.');
-        redirect('index.php?page=order-detail&id=' . $newOrderId);
-    } catch (Throwable $e) {
-        redirectWithErrors(
-            'index.php?page=checkout&package_id=' . (int) $package['package_id'],
-            [],
-            $old,
-            'Gagal menyimpan pesanan karena gangguan sistem. Silakan coba lagi.'
-        );
+    $checkoutUrl = 'index.php?page=checkout&package_id=' . (int) $package['package_id'];
+    $result = createCustomerOrderWithQuotaCheck(
+        $currentUserId,
+        $package,
+        $startDate,
+        $slot,
+        $deliveryAddress,
+        $notes !== '' ? $notes : null
+    );
+
+    if (!$result['ok']) {
+        if ($result['code'] === 'unpaid_limit') {
+            setFlash('warning', $result['message']);
+            redirect('index.php?page=orders');
+        }
+        if ($result['code'] === 'slot_full') {
+            redirectWithErrors($checkoutUrl, ['slot' => $result['message']], $old);
+        }
+        setFlash('danger', $result['message']);
+        redirectWithErrors($checkoutUrl, [], $old);
     }
+
+    setFlash('success', 'Pesanan berhasil dibuat. Silakan periksa rincian pesanan dan lanjutkan ke pembayaran.');
+    redirect('index.php?page=order-detail&id=' . $result['order_id']);
 }
 
 $errors = getValidationErrors();

@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/SettingModel.php';
 
+const MAX_UNPAID_ORDERS_PER_USER = 3;
+
 function getValidOrderStatuses(): array {
     return ['Belum Dibayar', 'Menunggu Verifikasi', 'Aktif', 'Selesai', 'Dibatalkan', 'Ditolak'];
 }
@@ -31,15 +33,25 @@ function calculateOrderPaymentDeadline(string $createdAt, string $startDate): st
     return ($deadlineBeforeStart < $deadline24h ? $deadlineBeforeStart : $deadline24h)->format('Y-m-d H:i:s');
 }
 
-function getOrderDeliveryDates(string $startDate, int $durationDays, string $applicableDays): array {
+function getOrderDeliveryDates(string $startDate, int $durationDays, string $applicableDays, ?string $endDate = null): array {
     $current = new DateTimeImmutable($startDate);
-    $remaining = max(1, $durationDays);
     $weekdaysOnly = ($applicableDays === 'Senin-Jumat');
     $dates = [];
 
+    if ($endDate !== null) {
+        $last = new DateTimeImmutable($endDate);
+        while ($current <= $last) {
+            if (!$weekdaysOnly || (int) $current->format('N') <= 5) {
+                $dates[] = $current->format('Y-m-d');
+            }
+            $current = $current->modify('+1 day');
+        }
+        return $dates;
+    }
+
+    $remaining = max(1, $durationDays);
     while ($remaining > 0) {
-        $dayOfWeek = (int) $current->format('N');
-        if (!$weekdaysOnly || $dayOfWeek <= 5) {
+        if (!$weekdaysOnly || (int) $current->format('N') <= 5) {
             $dates[] = $current->format('Y-m-d');
             $remaining--;
         }
@@ -60,15 +72,17 @@ function getSlotUsedCountsByDates(string $slot, array $targetDates, ?int $exclud
     $targetMap = array_flip($targetDates);
 
     $pdo = getDBConnection();
-    $sql = "SELECT o.order_id, o.start_date, p.duration_days, p.applicable_days
+    $sql = "SELECT o.order_id, o.start_date, o.end_date, p.duration_days, p.applicable_days
             FROM orders o
             JOIN packages p ON p.package_id = o.package_id
             WHERE o.slot = :slot
               AND o.status IN ('Belum Dibayar', 'Menunggu Verifikasi', 'Aktif')
-              AND o.start_date <= :max_date";
+              AND o.start_date <= :max_date
+              AND (o.end_date IS NULL OR o.end_date >= :min_date)";
     $params = [
         'slot' => $slot,
         'max_date' => $maxDate,
+        'min_date' => $minDate,
     ];
     if ($excludeOrderId !== null && $excludeOrderId > 0) {
         $sql .= " AND o.order_id != :exclude_id";
@@ -79,23 +93,21 @@ function getSlotUsedCountsByDates(string $slot, array $targetDates, ?int $exclud
     $stmt->execute($params);
 
     foreach ($stmt->fetchAll() as $row) {
-        $endDate = calculateOrderEndDate(
+        $endDate = $row['end_date'] ?? calculateOrderEndDate(
             $row['start_date'],
             (int) $row['duration_days'],
             $row['applicable_days']
         );
-        if ($endDate < $minDate) {
-            continue;
-        }
-        $orderDates = getOrderDeliveryDates(
-            $row['start_date'],
-            (int) $row['duration_days'],
-            $row['applicable_days']
-        );
-        foreach ($orderDates as $d) {
-            if (isset($targetMap[$d])) {
+        $weekdaysOnly = ($row['applicable_days'] === 'Senin-Jumat');
+        $cursor = new DateTimeImmutable(max($row['start_date'], $minDate));
+        $last = new DateTimeImmutable(min($endDate, $maxDate));
+
+        while ($cursor <= $last) {
+            $d = $cursor->format('Y-m-d');
+            if ((!$weekdaysOnly || (int) $cursor->format('N') <= 5) && isset($counts[$d])) {
                 $counts[$d]++;
             }
+            $cursor = $cursor->modify('+1 day');
         }
     }
 
@@ -107,10 +119,11 @@ function checkSlotCapacityForOrder(
     int $durationDays,
     string $applicableDays,
     string $slot,
-    ?int $excludeOrderId = null
+    ?int $excludeOrderId = null,
+    ?string $endDate = null
 ): array {
     $maxPortions = getSlotCapacity($slot);
-    $deliveryDates = getOrderDeliveryDates($startDate, $durationDays, $applicableDays);
+    $deliveryDates = getOrderDeliveryDates($startDate, $durationDays, $applicableDays, $endDate);
     $usedByDate = getSlotUsedCountsByDates($slot, $deliveryDates, $excludeOrderId);
 
     $fullDates = [];
@@ -191,6 +204,88 @@ function getSlotPeakUsageSummary(int $horizonDays = 30): array {
     return $summary;
 }
 
+function getOverCapacityDates(int $maxHorizonDays = 400): array {
+    $pdo = getDBConnection();
+    $maxEnd = $pdo->query(
+        "SELECT MAX(end_date) FROM orders
+         WHERE status IN ('Belum Dibayar', 'Menunggu Verifikasi', 'Aktif')
+           AND end_date >= CURDATE()"
+    )->fetchColumn();
+
+    if (!$maxEnd) {
+        return [];
+    }
+
+    $today = new DateTimeImmutable('today');
+    $last = new DateTimeImmutable((string) $maxEnd);
+    $limitDate = $today->modify("+{$maxHorizonDays} days");
+    if ($last > $limitDate) {
+        $last = $limitDate;
+    }
+
+    $dates = [];
+    for ($c = $today; $c <= $last; $c = $c->modify('+1 day')) {
+        $dates[] = $c->format('Y-m-d');
+    }
+
+    $capacities = getSlotCapacities();
+    $slotOrder = ['Pagi' => 1, 'Siang' => 2, 'Malam' => 3];
+    $rows = [];
+
+    foreach (array_keys($slotOrder) as $slot) {
+        $max = (int) ($capacities[$slot] ?? DEFAULT_SLOT_CAPACITY);
+        foreach (getSlotUsedCountsByDates($slot, $dates) as $date => $used) {
+            if ($used > $max) {
+                $rows[] = [
+                    'date' => (string) $date,
+                    'slot' => $slot,
+                    'used' => (int) $used,
+                    'max' => $max,
+                    'extra' => (int) $used - $max,
+                ];
+            }
+        }
+    }
+
+    usort($rows, static fn (array $a, array $b): int =>
+        [$a['date'], $slotOrder[$a['slot']]] <=> [$b['date'], $slotOrder[$b['slot']]]
+    );
+
+    return $rows;
+}
+
+function groupOverCapacityRows(array $rows): array {
+    usort($rows, fn($a, $b) => [$a['slot'], $a['date']] <=> [$b['slot'], $b['date']]);
+
+    $groups = [];
+    foreach ($rows as $r) {
+        $key = array_key_last($groups);
+        if ($key !== null
+            && $groups[$key]['extra'] === $r['extra']
+            && $groups[$key]['max'] === $r['max']
+            && $groups[$key]['slot'] === $r['slot']
+            && (new DateTimeImmutable($groups[$key]['end']))->diff(new DateTimeImmutable($r['date']))->days <= 1
+        ) {
+            $groups[$key]['end'] = $r['date'];
+            $groups[$key]['days']++;
+            continue;
+        }
+        $groups[] = [
+            'slot' => $r['slot'], 'start' => $r['date'], 'end' => $r['date'],
+            'max' => $r['max'], 'extra' => $r['extra'], 'days' => 1,
+        ];
+    }
+    return $groups;
+}   
+
+function getSlotLockedCountsForDate(string $date): array {
+    $result = [];
+    foreach (['Pagi', 'Siang', 'Malam'] as $slot) {
+        $result[$slot] = (int) (getSlotUsedCountsByDates($slot, [$date])[$date] ?? 0);
+    }
+    return $result;
+}
+
 function getNearestAvailableDateSummary(int $maxLookaheadDays = 30): array {
     $tomorrow = new DateTimeImmutable('tomorrow');
     $horizon = max(1, $maxLookaheadDays);
@@ -210,7 +305,7 @@ function getNearestAvailableDateSummary(int $maxLookaheadDays = 30): array {
     $found = false;
     foreach ($dates as $d) {
         foreach ($slots as $slot) {
-            $maxCap = (int) ($capacities[$slot] ?? 50);
+            $maxCap = (int) ($capacities[$slot] ?? DEFAULT_SLOT_CAPACITY);
             $used = (int) ($usedBySlot[$slot][$d] ?? 0);
             if ($used < $maxCap) {
                 $chosenDate = $d;
@@ -222,7 +317,7 @@ function getNearestAvailableDateSummary(int $maxLookaheadDays = 30): array {
 
     $slotSummary = [];
     foreach ($slots as $slot) {
-        $maxCap = (int) ($capacities[$slot] ?? 50);
+        $maxCap = (int) ($capacities[$slot] ?? DEFAULT_SLOT_CAPACITY);
         $used = (int) ($usedBySlot[$slot][$chosenDate] ?? 0);
         $remaining = max(0, $maxCap - $used);
         $slotSummary[$slot] = [
@@ -280,7 +375,7 @@ function findNearestAvailableStartDateForPackage(
     foreach ($candidates as $candDate) {
         $deliveryDates = getOrderDeliveryDates($candDate, $durationDays, $applicableDays);
         foreach ($slots as $slot) {
-            $maxCap = (int) ($capacities[$slot] ?? 50);
+            $maxCap = (int) ($capacities[$slot] ?? DEFAULT_SLOT_CAPACITY);
             $slotOk = true;
             foreach ($deliveryDates as $d) {
                 $used = (int) ($usedBySlot[$slot][$d] ?? 0);
@@ -367,7 +462,7 @@ function getAdminOrders(string $status = '', string $search = '', int $limit = 1
 
 function getOrderWithDetailsById(int $orderId, ?int $userId = null): ?array {
     $pdo = getDBConnection();
-    $sql = "SELECT o.order_id, o.user_id, o.package_id, o.start_date, o.slot,
+    $sql = "SELECT o.order_id, o.user_id, o.package_id, o.start_date, o.end_date, o.slot,
                    o.delivery_address, o.notes, o.total_price, o.status, o.created_at,
                    u.name AS customer_name, u.email AS customer_email, u.phone_number AS customer_phone,
                    p.package_name, p.description AS package_description, p.price AS package_price,
@@ -399,7 +494,7 @@ function getOrderWithDetailsById(int $orderId, ?int $userId = null): ?array {
         return null;
     }
 
-    $row['end_date'] = calculateOrderEndDate(
+    $row['end_date'] = $row['end_date'] ?? calculateOrderEndDate(
         $row['start_date'],
         (int) $row['duration_days'],
         $row['applicable_days']
@@ -408,30 +503,82 @@ function getOrderWithDetailsById(int $orderId, ?int $userId = null): ?array {
     return $row;
 }
 
-function createCustomerOrder(
+function countUnpaidOrdersByUser(int $userId): int {
+    $pdo = getDBConnection();
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM orders WHERE user_id = :uid AND status = 'Belum Dibayar'");
+    $stmt->execute(['uid' => $userId]);
+    return (int) $stmt->fetchColumn();
+}
+
+function lockSlotQuotaRow(PDO $pdo, string $slot): void {
+    $keys = getSlotQuotaSettingKeys();
+    $stmt = $pdo->prepare("SELECT setting_key FROM settings WHERE setting_key = :k FOR UPDATE");
+    $stmt->execute(['k' => $keys[$slot]]);
+    $stmt->fetchColumn();
+}
+
+function createCustomerOrderWithQuotaCheck(
     int $userId,
-    int $packageId,
+    array $package,
     string $startDate,
     string $slot,
     string $deliveryAddress,
-    ?string $notes,
-    int $totalPrice
-): int {
+    ?string $notes
+): array {
     $pdo = getDBConnection();
-    $stmt = $pdo->prepare(
-        "INSERT INTO orders (user_id, package_id, start_date, slot, delivery_address, notes, total_price, status)
-         VALUES (:user_id, :package_id, :start_date, :slot, :delivery_address, :notes, :total_price, 'Belum Dibayar')"
-    );
-    $stmt->execute([
-        'user_id' => $userId,
-        'package_id' => $packageId,
-        'start_date' => $startDate,
-        'slot' => $slot,
-        'delivery_address' => trim($deliveryAddress),
-        'notes' => ($notes !== null && trim($notes) !== '') ? trim($notes) : null,
-        'total_price' => $totalPrice,
-    ]);
-    return (int) $pdo->lastInsertId();
+    $durationDays = (int) $package['duration_days'];
+    $applicableDays = (string) $package['applicable_days'];
+    $endDate = calculateOrderEndDate($startDate, $durationDays, $applicableDays);
+
+    try {
+        $pdo->beginTransaction();
+
+        $stmtUser = $pdo->prepare("SELECT user_id FROM users WHERE user_id = :id FOR UPDATE");
+        $stmtUser->execute(['id' => $userId]);
+        $stmtUser->fetchColumn();
+
+        lockSlotQuotaRow($pdo, $slot);
+
+        if (countUnpaidOrdersByUser($userId) >= MAX_UNPAID_ORDERS_PER_USER) {
+            $pdo->rollBack();
+            return [
+                'ok' => false,
+                'code' => 'unpaid_limit',
+                'message' => 'Anda masih memiliki ' . MAX_UNPAID_ORDERS_PER_USER . ' pesanan yang belum dibayar. Selesaikan pembayaran atau batalkan salah satunya sebelum membuat pesanan baru.',
+            ];
+        }
+
+        $cap = checkSlotCapacityForOrder($startDate, $durationDays, $applicableDays, $slot);
+        if (!$cap['available']) {
+            $pdo->rollBack();
+            return ['ok' => false, 'code' => 'slot_full', 'message' => $cap['message']];
+        }
+
+        $stmt = $pdo->prepare(
+            "INSERT INTO orders (user_id, package_id, start_date, end_date, slot, delivery_address, notes, total_price, status)
+             VALUES (:user_id, :package_id, :start_date, :end_date, :slot, :delivery_address, :notes, :total_price, 'Belum Dibayar')"
+        );
+        $stmt->execute([
+            'user_id' => $userId,
+            'package_id' => (int) $package['package_id'],
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'slot' => $slot,
+            'delivery_address' => trim($deliveryAddress),
+            'notes' => ($notes !== null && trim($notes) !== '') ? trim($notes) : null,
+            'total_price' => (int) $package['price'],
+        ]);
+        $orderId = (int) $pdo->lastInsertId();
+
+        $pdo->commit();
+        return ['ok' => true, 'order_id' => $orderId];
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('Checkout gagal: ' . $e->getMessage());
+        return ['ok' => false, 'code' => 'error', 'message' => 'Gagal menyimpan pesanan. Silakan coba lagi.'];
+    }
 }
 
 function cancelCustomerOrder(int $orderId, int $userId): array {
@@ -504,7 +651,7 @@ function getCustomerOrders(int $userId, string $search = '', int $limit = 5, int
     $pdo = getDBConnection();
     [$where, $params] = buildCustomerOrderFilter($userId, $search);
     $stmt = $pdo->prepare(
-        "SELECT o.order_id, o.start_date, o.slot, o.status, o.created_at,
+        "SELECT o.order_id, o.start_date, o.end_date, o.slot, o.status, o.created_at,
                 p.package_name, p.image AS package_image, p.duration_days, p.applicable_days
          FROM orders o
          JOIN packages p ON p.package_id = o.package_id
@@ -521,7 +668,7 @@ function getCustomerOrders(int $userId, string $search = '', int $limit = 5, int
     $rows = $stmt->fetchAll();
 
     foreach ($rows as &$row) {
-        $row['end_date'] = calculateOrderEndDate(
+        $row['end_date'] = $row['end_date'] ?? calculateOrderEndDate(
             $row['start_date'],
             (int) $row['duration_days'],
             $row['applicable_days']
@@ -539,7 +686,7 @@ function createOrderPayment(int $orderId, int $userId, string $proofFilename): a
         $pdo->beginTransaction();
 
         $stmtLock = $pdo->prepare(
-            "SELECT status, start_date, created_at FROM orders WHERE order_id = :oid AND user_id = :uid FOR UPDATE"
+            "SELECT status, start_date, end_date, slot, created_at FROM orders WHERE order_id = :oid AND user_id = :uid FOR UPDATE"
         );
         $stmtLock->execute(['oid' => $orderId, 'uid' => $userId]);
         $orderRow = $stmtLock->fetch();
@@ -575,6 +722,7 @@ function createOrderPayment(int $orderId, int $userId, string $proofFilename): a
                 $pdo->rollBack();
                 return ['ok' => false, 'message' => 'Tanggal mulai langganan sudah terlewati sehingga bukti pembayaran tidak dapat diunggah ulang.'];
             }
+            lockSlotQuotaRow($pdo, (string) $orderRow['slot']);
             $stmtPkg = $pdo->prepare(
                 "SELECT p.duration_days, p.applicable_days, o.slot
                  FROM orders o
@@ -589,7 +737,8 @@ function createOrderPayment(int $orderId, int $userId, string $proofFilename): a
                     (int) $pkgRow['duration_days'],
                     (string) $pkgRow['applicable_days'],
                     (string) $pkgRow['slot'],
-                    $orderId
+                    $orderId,
+                    ($orderRow['end_date'] !== null ? (string) $orderRow['end_date'] : null)
                 );
                 if (!$capCheck['available']) {
                     $pdo->rollBack();
@@ -731,7 +880,7 @@ function autoCompleteExpiredOrders(): int {
 
     $pdo = getDBConnection();
     $stmt = $pdo->query(
-        "SELECT o.order_id, o.start_date, p.duration_days, p.applicable_days
+        "SELECT o.order_id, o.start_date, o.end_date, p.duration_days, p.applicable_days
          FROM orders o
          JOIN packages p ON p.package_id = o.package_id
          WHERE o.status = 'Aktif'"
@@ -744,7 +893,7 @@ function autoCompleteExpiredOrders(): int {
     $today = date('Y-m-d');
     $expiredIds = [];
     foreach ($activeOrders as $row) {
-        $endDate = calculateOrderEndDate(
+        $endDate = $row['end_date'] ?? calculateOrderEndDate(
             $row['start_date'],
             (int) $row['duration_days'],
             $row['applicable_days']
@@ -773,8 +922,8 @@ function getDailyDeliveries(string $date, string $slotFilter = 'Semua', string $
     $dayOfWeek = (int) (new DateTimeImmutable($date))->format('N');
     $isWeekend = ($dayOfWeek >= 6);
 
-    $params = ['target_date' => $date, 'menu_date' => $date];
-    $where = "WHERE o.status = 'Aktif' AND o.start_date <= :target_date";
+    $params = ['target_date' => $date, 'target_end' => $date, 'menu_date' => $date];
+    $where = "WHERE o.status = 'Aktif' AND o.start_date <= :target_date AND (o.end_date IS NULL OR o.end_date >= :target_end)";
 
     if (in_array($slotFilter, ['Pagi', 'Siang', 'Malam'], true)) {
         $where .= " AND o.slot = :slot_filter";
@@ -798,7 +947,7 @@ function getDailyDeliveries(string $date, string $slotFilter = 'Semua', string $
     }
 
     $stmt = $pdo->prepare(
-        "SELECT o.order_id, o.start_date, o.slot, o.delivery_address, o.notes,
+        "SELECT o.order_id, o.start_date, o.end_date, o.slot, o.delivery_address, o.notes,
                 u.user_id, u.name AS customer_name, u.phone_number AS customer_phone,
                 p.package_name, p.duration_days, p.applicable_days,
                 m.menu_id, m.menu_name, m.image AS menu_image
@@ -818,7 +967,7 @@ function getDailyDeliveries(string $date, string $slotFilter = 'Semua', string $
         if ($isWeekend && $row['applicable_days'] === 'Senin-Jumat') {
             continue;
         }
-        $endDate = calculateOrderEndDate(
+        $endDate = $row['end_date'] ?? calculateOrderEndDate(
             $row['start_date'],
             (int) $row['duration_days'],
             $row['applicable_days']

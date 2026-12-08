@@ -51,7 +51,8 @@ if ($order['status'] === 'Ditolak' && date('Y-m-d') < (string) $order['start_dat
         (int) $order['duration_days'],
         (string) $order['applicable_days'],
         (string) $order['slot'],
-        (int) $order['order_id']
+        (int) $order['order_id'],
+        (string) $order['end_date']
     );
 }
 

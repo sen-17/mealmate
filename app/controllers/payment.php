@@ -38,7 +38,8 @@ if ($canReupload) {
         (int) $order['duration_days'],
         (string) $order['applicable_days'],
         (string) $order['slot'],
-        $orderId
+        $orderId,
+        (string) $order['end_date']
     );
     if (!$reuploadCapCheck['available']) {
         setFlash('warning', $reuploadCapCheck['message']);
