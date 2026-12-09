@@ -3,6 +3,8 @@ require_once __DIR__ . '/../app/helpers/auth.php';
 require_once __DIR__ . '/../app/helpers/flash.php';
 require_once __DIR__ . '/../app/helpers/view.php';
 
+date_default_timezone_set('Asia/Jakarta');
+
 initSession();
 
 $page = $_GET['page'] ?? 'home';

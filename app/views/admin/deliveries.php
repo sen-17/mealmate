@@ -64,12 +64,12 @@ $buildDeliveryUrl = static function (array $override = []) use ($selectedDate, $
     <div class="col-12 col-md-4">
         <div class="admin-card p-3 p-md-4 h-100 d-flex align-items-start justify-content-between gap-3">
             <div class="min-w-0 flex-grow-1">
-                <div class="admin-kpi-label mb-2">Distribusi Per Slot (Aktif / Batas)</div>
+                <div class="admin-kpi-label mb-2">Total Porsi per Sesi (Dipesan / Kuota)    </div>
                 <div class="d-flex align-items-center gap-3">
                     <?php foreach (['Pagi', 'Siang', 'Malam'] as $idx => $sKey): ?>
                         <?php
-                        $usedCnt = (int) ($slotCounts[$sKey] ?? 0);
-                        $capLim = (int) ($slotCapacities[$sKey] ?? 50);
+                        $usedCnt = (int) ($slotLocked[$sKey] ?? 0);
+                        $capLim = (int) ($slotCapacities[$sKey] ?? DEFAULT_SLOT_CAPACITY);
                         $isOver = ($usedCnt > $capLim);
                         ?>
                         <?php if ($idx > 0): ?><div class="vr opacity-25"></div><?php endif; ?>
@@ -225,15 +225,21 @@ $buildDeliveryUrl = static function (array $override = []) use ($selectedDate, $
                             </span>
                         </div>
                         <?php
-                        $slotMaxCap = (int) ($slotCapacities[$slotName] ?? 50);
-                        $slotCntNow = count($items);
-                        $slotCapBadgeClass = ($slotCntNow > $slotMaxCap)
+                        $slotMaxCap = (int) ($slotCapacities[$slotName] ?? DEFAULT_SLOT_CAPACITY);
+                        $slotLockedNow = (int) ($slotLocked[$slotName] ?? 0);
+                        $slotExtra = max(0, $slotLockedNow - $slotMaxCap);
+                        $slotActiveNow = (int) ($slotCounts[$slotName] ?? 0);
+                        $slotCapBadgeClass = ($slotExtra > 0)
                             ? 'admin-status-rejected'
-                            : ($slotCntNow >= $slotMaxCap ? 'admin-status-pending' : 'admin-status-active');
+                            : ($slotLockedNow >= $slotMaxCap ? 'admin-status-pending' : 'admin-status-active');
                         ?>
-                        <span class="admin-status-badge <?= $slotCapBadgeClass ?>">
-                            <?= $slotCntNow ?> / <?= $slotMaxCap ?> Pengantaran
-                        </span>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="text-muted small"><?= $slotActiveNow ?> pengantaran aktif</span>
+                            <span class="admin-status-pill <?= $slotCapBadgeClass ?>">
+                                <span class="status-dot"></span>
+                                Slot Terkunci: <?= $slotLockedNow ?> / <?= $slotMaxCap ?> porsi<?= $slotExtra > 0 ? " (+{$slotExtra} ekstra)" : '' ?>
+                            </span>
+                        </div>
                     </div>
 
                     <div class="table-responsive">

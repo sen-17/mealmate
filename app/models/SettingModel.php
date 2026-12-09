@@ -5,49 +5,43 @@ const DEFAULT_SLOT_CAPACITY = 50;
 const MIN_SLOT_CAPACITY = 1;
 const MAX_SLOT_CAPACITY = 10000;
 
-function ensureSlotCapacitiesTableExists(PDO $pdo): void {
-    static $checked = false;
-    if ($checked) {
-        return;
-    }
-    $checked = true;
-
-    $pdo->exec(
-        "CREATE TABLE IF NOT EXISTS slot_capacities (
-            slot ENUM('Pagi', 'Siang', 'Malam') PRIMARY KEY,
-            max_portions INT NOT NULL DEFAULT 50,
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-        )"
-    );
-    $pdo->exec(
-        "INSERT IGNORE INTO slot_capacities (slot, max_portions) VALUES
-         ('Pagi', 50),
-         ('Siang', 50),
-         ('Malam', 50)"
-    );
+function getSlotQuotaSettingKeys(): array {
+    return [
+        'Pagi' => 'max_quota_pagi',
+        'Siang' => 'max_quota_siang',
+        'Malam' => 'max_quota_malam',
+    ];
 }
 
 function getSlotCapacities(): array {
-    $defaults = [
-        'Pagi' => DEFAULT_SLOT_CAPACITY,
-        'Siang' => DEFAULT_SLOT_CAPACITY,
-        'Malam' => DEFAULT_SLOT_CAPACITY,
-    ];
+    $keys = getSlotQuotaSettingKeys();
+    $capacities = array_fill_keys(array_keys($keys), DEFAULT_SLOT_CAPACITY);
 
     try {
         $pdo = getDBConnection();
-        ensureSlotCapacitiesTableExists($pdo);
-        $rows = $pdo->query("SELECT slot, max_portions FROM slot_capacities")->fetchAll();
-        foreach ($rows as $row) {
-            if (isset($defaults[$row['slot']])) {
-                $defaults[$row['slot']] = max(MIN_SLOT_CAPACITY, (int) $row['max_portions']);
+        $placeholders = implode(',', array_fill(0, count($keys), '?'));
+        $stmt = $pdo->prepare(
+            "SELECT setting_key, setting_value FROM settings WHERE setting_key IN ({$placeholders})"
+        );
+        $stmt->execute(array_values($keys));
+
+        $slotByKey = array_flip($keys);
+        foreach ($stmt->fetchAll() as $row) {
+            $slot = $slotByKey[$row['setting_key']] ?? null;
+            $raw = (string) $row['setting_value'];
+            if ($slot === null || !ctype_digit($raw)) {
+                continue;
+            }
+            $num = (int) $raw;
+            if ($num >= MIN_SLOT_CAPACITY && $num <= MAX_SLOT_CAPACITY) {
+                $capacities[$slot] = $num;
             }
         }
     } catch (Throwable $e) {
         error_log($e->getMessage());
     }
 
-    return $defaults;
+    return $capacities;
 }
 
 function getSlotCapacity(string $slot): int {
@@ -57,25 +51,30 @@ function getSlotCapacity(string $slot): int {
 
 function updateSlotCapacities(int $pagi, int $siang, int $malam): bool {
     $pdo = getDBConnection();
-    ensureSlotCapacitiesTableExists($pdo);
+    $keys = getSlotQuotaSettingKeys();
+    $ownTransaction = !$pdo->inTransaction();
 
     try {
-        $pdo->beginTransaction();
+        if ($ownTransaction) {
+            $pdo->beginTransaction();
+        }
         $stmt = $pdo->prepare(
-            "INSERT INTO slot_capacities (slot, max_portions)
-             VALUES (:slot, :max_portions)
-             ON DUPLICATE KEY UPDATE max_portions = VALUES(max_portions)"
+            "INSERT INTO settings (setting_key, setting_value)
+             VALUES (:k, :v)
+             ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)"
         );
         foreach (['Pagi' => $pagi, 'Siang' => $siang, 'Malam' => $malam] as $slot => $limit) {
             $stmt->execute([
-                'slot' => $slot,
-                'max_portions' => $limit,
+                'k' => $keys[$slot],
+                'v' => (string) $limit,
             ]);
         }
-        $pdo->commit();
+        if ($ownTransaction) {
+            $pdo->commit();
+        }
         return true;
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) {
+        if ($ownTransaction && $pdo->inTransaction()) {
             $pdo->rollBack();
         }
         error_log($e->getMessage());

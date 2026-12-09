@@ -112,7 +112,7 @@ $bannerConfig = match ($order['status']) {
                     <?php endif; ?>
                     <div>
                         <div class="fw-bold text-dark"><?= htmlspecialchars($order['package_name']) ?></div>
-                        <div class="text-muted small mb-1">(<?= (int) $order['duration_days'] ?> hari • <?= htmlspecialchars(str_replace('-', ' - ', $order['applicable_days'])) ?>)</div>
+                        <div class="text-muted small mb-1">(<?= (int) $order['snapshot_duration_days'] ?> hari • <?= htmlspecialchars(str_replace('-', ' - ', $order['applicable_days'])) ?>)</div>
                         <span class="badge rounded-pill" style="background-color: #E3EFE6; color: #13523C; font-weight: 600; font-size: 11px;">
                             Slot <?= htmlspecialchars($order['slot']) ?>
                         </span>

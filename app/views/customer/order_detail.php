@@ -128,7 +128,7 @@ $backUrl = file_exists(__DIR__ . '/../../controllers/orders.php') ? 'index.php?p
                     <div>
                         <h4 class="checkout-pkg-title mb-1"><?= htmlspecialchars($order['package_name']) ?></h4>
                         <div class="d-flex flex-wrap gap-2 mb-1">
-                            <span class="checkout-pkg-badge"><?= (int) $order['duration_days'] ?> hari</span>
+                            <span class="checkout-pkg-badge"><?= (int) $order['snapshot_duration_days'] ?> hari</span>
                             <span class="checkout-pkg-badge"><?= htmlspecialchars(str_replace('-', ' - ', $order['applicable_days'])) ?></span>
                         </div>
                         <p class="checkout-pkg-desc mb-0"><?= htmlspecialchars($order['package_description']) ?></p>

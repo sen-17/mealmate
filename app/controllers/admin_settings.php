@@ -313,16 +313,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect($url);
         }
 
-        $peakAfter = getSlotPeakUsageSummary(30);
-        $exceededSlots = [];
-        foreach ($peakAfter as $slotName => $info) {
-            if (!empty($info['exceeds_limit'])) {
-                $exceededSlots[] = "{$slotName} ({$info['peak_used']}/{$info['max_portions']} porsi)";
-            }
-        }
-
-        if (!empty($exceededSlots)) {
-            setFlash('warning', 'Kapasitas slot disimpan. Catatan: pesanan aktif saat ini melebihi batas baru pada slot ' . implode(', ', $exceededSlots) . '. Pesanan lama tetap diproses dan pemesanan baru pada tanggal tersebut otomatis ditutup.');
+        $overRows = getOverCapacityDates();
+        if (!empty($overRows)) {
+            setFlash('warning', 'Kapasitas disimpan. Ada ' . count($overRows) . ' jadwal yang melebihi kuota baru, lihat peringatan di bawah.');
         } else {
             setFlash('success', 'Kapasitas maksimum porsi harian per slot berhasil diperbarui.');
         }
@@ -351,6 +344,15 @@ $capacityOld = (($old['section'] ?? '') === 'kapasitas') ? $old : [];
 $banks = getAllBankAccounts();
 $slotCapacities = getSlotCapacities();
 $slotPeakSummary = getSlotPeakUsageSummary(30);
+$overCapacityBySlot = ['Pagi' => [], 'Siang' => [], 'Malam' => []];
+$overCapacityTotal = 0;
+if ($activeTab === 'kapasitas') {
+    $overRows = getOverCapacityDates();
+    $overCapacityTotal = count($overRows);
+    foreach (groupOverCapacityRows($overRows) as $g) {
+        $overCapacityBySlot[$g['slot']][] = $g;
+    }
+}
 
 render('admin/settings', [
     'title' => 'Pengaturan - MealMate',
@@ -362,5 +364,7 @@ render('admin/settings', [
     'banks' => $banks,
     'slotCapacities' => $slotCapacities,
     'slotPeakSummary' => $slotPeakSummary,
+    'overCapacityBySlot' => $overCapacityBySlot,
+    'overCapacityTotal' => $overCapacityTotal,
     'errors' => getValidationErrors(),
 ], 'admin');

@@ -76,6 +76,7 @@ $prevDate = $dtSelected->modify('-1 day')->format('Y-m-d');
 $nextDate = $dtSelected->modify('+1 day')->format('Y-m-d');
 
 $slotCapacities = getSlotCapacities();
+$slotLocked = getSlotLockedCountsForDate($selectedDate);
 
 render('admin/deliveries', [
     'title' => 'Pengantaran Harian - MealMate',
@@ -88,6 +89,7 @@ render('admin/deliveries', [
     'search' => $search,
     'slotCounts' => $slotCounts,
     'slotCapacities' => $slotCapacities,
+    'slotLocked' => $slotLocked,
     'slotMenus' => $slotMenus,
     'scheduledMenuCount' => $scheduledMenuCount,
     'groupedDeliveries' => $groupedDeliveries,
