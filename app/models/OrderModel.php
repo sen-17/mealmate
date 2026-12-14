@@ -478,7 +478,13 @@ function getAdminOrders(string $status = '', string $search = '', int $limit = 1
          FROM orders o
          JOIN users u ON u.user_id = o.user_id
          JOIN packages p ON p.package_id = o.package_id
-         LEFT JOIN payments pay ON pay.order_id = o.order_id
+         LEFT JOIN payments pay ON pay.payment_id = (
+             SELECT p2.payment_id
+             FROM payments p2
+             WHERE p2.order_id = o.order_id
+             ORDER BY p2.payment_id DESC
+             LIMIT 1
+         )
          {$where}
          ORDER BY o.created_at DESC, o.order_id DESC
          LIMIT :limit OFFSET :offset"
