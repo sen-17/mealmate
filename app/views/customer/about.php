@@ -109,7 +109,7 @@
                 </div>
 
                 <a href="index.php?page=menu#daily-menus-section" class="btn btn-custom-io position-relative d-inline-flex align-items-center text-white fw-medium rounded-3 border-0 overflow-hidden">
-                    <span>Our Menu</span>
+                    <span>Menu Kami</span>
                     <div class="icon position-absolute bg-white d-flex align-items-center justify-content-center rounded-3">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M16.172 11l-5.364-5.364 1.414-1.414L20 12l-7.778 7.778-1.414-1.414L16.172 13H4v-2z"></path>

@@ -3,7 +3,7 @@ $page = $_GET['page'] ?? 'home';
 $loggedInUser = currentUser();
 ?>
 
-<nav class="navbar navbar-expand-lg container-fluid py-3 px-4 px-lg-5 align-items-center">
+<nav class="navbar navbar-expand-lg sticky-top container-fluid py-2 py-md-3 px-3  px-md-5 align-items-center">
     <!-- logo -->
     <a href="index.php?page=home" class="logo d-flex gap-2 align-items-center text-decoration-none text-dark">
         <img src="./assets/img/logo.png" alt="MealMate Logo">
