@@ -126,7 +126,7 @@ if ($pointCount > 0) {
                     <i class="bi bi-clipboard-check"></i>
                 </div>
                 <div class="min-w-0 flex-grow-1">
-                    <div class="admin-kpi-label">Pesanan Aktif</div>
+                    <div class="admin-kpi-label">Total Pesanan (<?= htmlspecialchars($periodInfo['label']) ?>)</div>
                     <div class="admin-kpi-value"><?= (int) $summary['total_orders'] ?></div>
                     <div class="admin-kpi-sub text-muted">
                         <?= (int) $summary['current_pending_orders'] ?> pesanan menunggu verifikasi
