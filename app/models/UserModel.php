@@ -109,11 +109,31 @@ function findUserByValidResetToken(string $rawToken): ?array {
         "SELECT * FROM users
          WHERE reset_token = :token_hash
            AND reset_expires_at IS NOT NULL
-           AND reset_expires_at >= NOW()
+           AND reset_expires_at > NOW()
          LIMIT 1"
     );
     $stmt->execute(['token_hash' => $tokenHash]);
     return $stmt->fetch() ?: null;
+}
+
+function resetPasswordWithToken(string $rawToken, string $newRawPassword): bool {
+    $cleanToken = trim($rawToken);
+    if ($cleanToken === '') {
+        return false;
+    }
+    $pdo = getDBConnection();
+    $stmt = $pdo->prepare(
+        "UPDATE users
+         SET password = :password, reset_token = NULL, reset_expires_at = NULL
+         WHERE reset_token = :token_hash
+           AND reset_expires_at IS NOT NULL
+           AND reset_expires_at > NOW()"
+    );
+    $stmt->execute([
+        'password' => password_hash($newRawPassword, PASSWORD_DEFAULT),
+        'token_hash' => hash('sha256', $cleanToken),
+    ]);
+    return $stmt->rowCount() === 1;
 }
 
 function clearPasswordResetToken(int $userId): bool {

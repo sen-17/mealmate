@@ -65,12 +65,14 @@ $buildDeliveryUrl = static function (array $override = []) use ($selectedDate, $
         <div class="admin-card p-3 p-md-4 h-100 d-flex align-items-start justify-content-between gap-3">
             <div class="min-w-0 flex-grow-1">
                 <div class="admin-kpi-label mb-2">Total Porsi per Sesi (Dipesan / Kuota)    </div>
-                <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center gap-4">
                     <?php foreach (['Pagi', 'Siang', 'Malam'] as $idx => $sKey): ?>
                         <?php
                         $usedCnt = (int) ($slotLocked[$sKey] ?? 0);
                         $capLim = (int) ($slotCapacities[$sKey] ?? DEFAULT_SLOT_CAPACITY);
                         $isOver = ($usedCnt > $capLim);
+                        $activeCnt = (int) ($slotCounts[$sKey] ?? 0);
+                        $waitingCnt = max(0, $usedCnt - $activeCnt);
                         ?>
                         <?php if ($idx > 0): ?><div class="vr opacity-25"></div><?php endif; ?>
                         <div>
@@ -78,6 +80,12 @@ $buildDeliveryUrl = static function (array $override = []) use ($selectedDate, $
                                 <?= $usedCnt ?><span class="text-muted fw-normal" style="font-size: 0.78rem;">/<?= $capLim ?></span>
                             </div>
                             <div class="admin-kpi-sub text-muted"><?= htmlspecialchars($sKey) ?></div>
+                            <div class="text-muted lh-sm mt-1" style="font-size: 0.68rem;">
+                            <div><?= $activeCnt ?> aktif</div>
+                            <?php if ($waitingCnt > 0): ?>
+                                <div><?= $waitingCnt ?> menunggu</div>
+                            <?php endif; ?>
+                        </div>
                         </div>
                     <?php endforeach; ?>
                 </div>

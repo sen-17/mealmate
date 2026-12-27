@@ -2,6 +2,44 @@
 require_once __DIR__ . '/../models/UserModel.php';
 require_once __DIR__ . '/../helpers/mailer.php';
 
+function hitRateLimit(string $key, int $maxAttempts, int $windowSeconds): bool {
+    $dir = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'mealmate_fp_rl';
+    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+        error_log('Rate limit error: gagal membuat direktori ' . $dir);
+        return false;
+    }
+
+    $file = $dir . DIRECTORY_SEPARATOR . hash('sha256', $key) . '.json';
+    $fp = @fopen($file, 'c+');
+    if ($fp === false) {
+        error_log('Rate limit error: gagal membuka berkas rate limit.');
+        return false;
+    }
+
+    flock($fp, LOCK_EX);
+    $now = time();
+    $raw = stream_get_contents($fp);
+    $hits = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
+    if (!is_array($hits)) {
+        $hits = [];
+    }
+
+    $hits = array_values(array_filter($hits, fn($ts) => is_int($ts) && ($now - $ts) < $windowSeconds));
+    $limited = count($hits) >= $maxAttempts;
+    if (!$limited) {
+        $hits[] = $now;
+    }
+
+    ftruncate($fp, 0);
+    rewind($fp);
+    fwrite($fp, json_encode($hits));
+    fflush($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+
+    return $limited;
+}
+
 $page = $_GET['page'] ?? 'login';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
@@ -124,30 +162,50 @@ switch ($page) {
                 $errors['email'] = 'Email wajib diisi.';
             } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $errors['email'] = 'Format email tidak valid.';
-            } else {
-                $user = findUserByEmail($email);
-                if (!$user) {
-                    $errors['email'] = 'Email tidak terdaftar.';
-                }
             }
 
             if (!empty($errors)) {
                 redirectWithErrors('index.php?page=forgot-password', $errors, ['email' => $email]);
             }
 
-            $rawToken = bin2hex(random_bytes(32));
-            savePasswordResetToken((int) $user['user_id'], $rawToken, 900);
-
-            $resetLink = buildAppBaseUrl() . '/index.php?page=reset-password&token=' . urlencode($rawToken);
-            $mailResult = sendPasswordResetEmail($user['email'], $user['name'], $resetLink);
-
-            if (!$mailResult['ok']) {
-                clearPasswordResetToken((int) $user['user_id']);
-                setFlash('danger', $mailResult['message']);
-                redirect('index.php?page=forgot-password');
+            $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+            $normalizedEmail = strtolower($email);
+            if (hitRateLimit('ip:' . $ip, 5, 900) || hitRateLimit('email:' . $normalizedEmail, 3, 900)) {
+                http_response_code(429);
+                setFlash('warning', 'Terlalu banyak permintaan reset kata sandi. Silakan coba lagi beberapa saat lagi.');
+                render('auth/forgot_password', [
+                    'title' => 'Reset Password - MealMate',
+                    'errors' => [],
+                    'old' => ['email' => $email],
+                ], 'auth');
+                break;
             }
 
-            setFlash('success', 'Tautan pemulihan kata sandi telah dikirim ke ' . $user['email'] . '. Tautan berlaku 15 menit dan hanya dapat digunakan satu kali.');
+            $startedAt = microtime(true);
+            $rawToken = bin2hex(random_bytes(32));
+
+            try {
+                $user = findUserByEmail($email);
+                if ($user) {
+                    savePasswordResetToken((int) $user['user_id'], $rawToken, 900);
+                    $resetLink = buildAppBaseUrl() . '/index.php?page=reset-password&token=' . urlencode($rawToken);
+                    $mailResult = sendPasswordResetEmail($user['email'], $user['name'], $resetLink);
+                    if (!$mailResult['ok']) {
+                        clearPasswordResetToken((int) $user['user_id']);
+                    }
+                }
+            } catch (Throwable $e) {
+                error_log('Forgot password error: ' . $e->getMessage());
+            }
+
+            // shortcut: Brevo call is synchronous and can exceed 400ms; move to an async queue for strict constant-time responses.
+            $elapsedUs = (int) ((microtime(true) - $startedAt) * 1_000_000);
+            $targetUs = 400_000 + random_int(0, 100_000);
+            if ($elapsedUs < $targetUs) {
+                usleep($targetUs - $elapsedUs);
+            }
+
+            setFlash('success', 'Jika email terdaftar, tautan reset akan dikirim ke email tersebut. Tautan berlaku 15 menit.');
             redirect('index.php?page=forgot-password');
         }
 
@@ -195,7 +253,10 @@ switch ($page) {
                 redirectWithErrors('index.php?page=reset-password&token=' . urlencode($token), $errors);
             }
 
-            updateUserPassword((int) $user['user_id'], $password);
+            if (!resetPasswordWithToken($token, $password)) {
+                setFlash('warning', 'Tautan pemulihan kata sandi tidak valid atau telah kedaluwarsa. Silakan kirim ulang tautan reset.');
+                redirect('index.php?page=forgot-password');
+            }
             setFlash('success', 'Kata sandi Anda berhasil diperbarui! Silakan login dengan kata sandi baru.');
             redirect('index.php?page=login');
         }

@@ -56,19 +56,12 @@ function validateAndUploadImage(
     }
 
     $resolvedDir = realpath($normalizedDir) ?: $normalizedDir;
-    if (!is_writable($resolvedDir)) {
-        error_log("Upload error: direktori tujuan '{$resolvedDir}' tidak dapat ditulisi (permission denied).");
-        return [
-            'ok' => false,
-            'filename' => null,
-            'error' => 'Gagal menyimpan berkas ke server. Silakan coba lagi.',
-        ];
-    }
-
     $ext = $allowedMimes[$mimeType];
     $fileName = $prefix . date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
     $destPath = rtrim($resolvedDir, "/\\") . DIRECTORY_SEPARATOR . $fileName;
 
+    error_clear_last();
+    // Skip is_writable() because it reports false positives on Windows ReadOnly directories.
     if (!move_uploaded_file($file['tmp_name'], $destPath)) {
         $lastErr = error_get_last();
         $errDetail = $lastErr['message'] ?? 'unknown error';

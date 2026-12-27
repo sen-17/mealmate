@@ -25,16 +25,18 @@ function sendPasswordResetEmail(string $toEmail, string $toName, string $resetLi
     $fromName = trim((string) ($config['mail_from_name'] ?? 'MealMate Catering'));
 
     if ($apiKey === '' || $fromEmail === '') {
+        error_log('Brevo API config missing: brevo_api_key or mail_from_email is empty.');
         return [
             'ok' => false,
-            'message' => 'Konfigurasi API Email (Brevo) belum diisi pada app/config/credentials.php.',
+            'message' => 'Gagal mengirim email.',
         ];
     }
 
     if (!function_exists('curl_init')) {
+        error_log('Brevo API error: PHP cURL extension is not enabled.');
         return [
             'ok' => false,
-            'message' => 'Ekstensi PHP cURL tidak aktif pada server.',
+            'message' => 'Gagal mengirim email.',
         ];
     }
 
@@ -101,17 +103,17 @@ function sendPasswordResetEmail(string $toEmail, string $toName, string $resetLi
         error_log('Brevo API cURL error: ' . $curlErr);
         return [
             'ok' => false,
-            'message' => 'Gagal terhubung ke layanan pengiriman email. Silakan coba beberapa saat lagi.',
+            'message' => 'Gagal mengirim email.',
         ];
     }
 
     if ($httpCode < 200 || $httpCode >= 300) {
-        error_log('Brevo API HTTP ' . $httpCode . ': ' . $responseBody);
         $decoded = json_decode($responseBody, true);
-        $apiDetail = is_array($decoded) && !empty($decoded['message']) ? ' (' . $decoded['message'] . ')' : '';
+        $apiDetail = is_array($decoded) && !empty($decoded['message']) ? (string) $decoded['message'] : 'unknown error';
+        error_log('Brevo API HTTP ' . $httpCode . ': ' . $apiDetail);
         return [
             'ok' => false,
-            'message' => 'Layanan pengiriman email menolak permintaan (HTTP ' . $httpCode . ')' . $apiDetail . '.',
+            'message' => 'Gagal mengirim email.',
         ];
     }
 
