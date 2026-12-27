@@ -44,6 +44,13 @@ $routeMap = [
 ];
 
 if (isset($routeMap[$page]) && file_exists($routeMap[$page])) {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        $isPostOverflow = empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0;
+        if (!$isPostOverflow && !verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+            setFlash('danger', 'Permintaan tidak valid atau sesi form telah berakhir. Silakan muat ulang halaman dan coba lagi.');
+            redirect($_SERVER['HTTP_REFERER'] ?? 'index.php');
+        }
+    }
     require_once $routeMap[$page];
 } else {
     http_response_code(404);

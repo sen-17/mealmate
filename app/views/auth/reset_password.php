@@ -13,6 +13,7 @@
         <?= renderFlash($flash, 'text-start small') ?>
 
         <form action="index.php?page=reset-password" method="POST" class="text-start" novalidate>
+            <?= csrfField() ?>
             <input type="hidden" name="token" value="<?= htmlspecialchars($token ?? '') ?>">
 
             <div class="mb-3">

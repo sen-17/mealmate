@@ -117,7 +117,7 @@ function isMenuInActiveOrders(int $menuId): bool {
          WHERE dm.menu_id = :menu_id
            AND o.status IN ('Menunggu Verifikasi', 'Aktif')
            AND dm.`date` >= o.start_date
-           AND dm.`date` <= DATE_ADD(o.start_date, INTERVAL (p.duration_days * 2) DAY)"
+           AND dm.`date` <= COALESCE(o.end_date, DATE_ADD(o.start_date, INTERVAL (p.duration_days * 2) DAY))"
     );
     $stmt->execute(['menu_id' => $menuId]);
     return (int) $stmt->fetchColumn() > 0;
@@ -223,7 +223,7 @@ function isScheduleInActiveOrders(string $date, string $slot): bool {
          WHERE o.slot = :slot
            AND o.status IN ('Menunggu Verifikasi', 'Aktif')
            AND :d1 >= o.start_date
-           AND :d2 <= DATE_ADD(o.start_date, INTERVAL (p.duration_days * 2) DAY)"
+           AND :d2 <= COALESCE(o.end_date, DATE_ADD(o.start_date, INTERVAL (p.duration_days * 2) DAY))"
     );
     $stmt->execute(['slot' => $slot, 'd1' => $date, 'd2' => $date]);
     return (int) $stmt->fetchColumn() > 0;

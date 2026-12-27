@@ -84,6 +84,7 @@
                   method="POST"
                   enctype="multipart/form-data"
                   novalidate>
+                <?= csrfField() ?>
                 <input type="hidden" name="order_id" value="<?= (int) $order['order_id'] ?>">
 
                 <h2 class="payment-section-title mb-1">Upload Bukti Pembayaran</h2>

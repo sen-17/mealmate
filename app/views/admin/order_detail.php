@@ -244,6 +244,7 @@ $bannerConfig = match ($order['status']) {
                     <div class="row g-2">
                         <div class="col-12 col-sm-7">
                             <form action="index.php?page=admin-order-detail&id=<?= (int) $order['order_id'] ?>" method="POST">
+                                <?= csrfField() ?>
                                 <input type="hidden" name="action" value="verify_payment">
                                 <input type="hidden" name="order_id" value="<?= (int) $order['order_id'] ?>">
                                 <input type="hidden" name="decision" value="approve">
@@ -272,6 +273,7 @@ $bannerConfig = match ($order['status']) {
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-order-detail&id=<?= (int) $order['order_id'] ?>" method="POST" novalidate>
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="verify_payment">
                 <input type="hidden" name="order_id" value="<?= (int) $order['order_id'] ?>">
                 <input type="hidden" name="decision" value="reject">
@@ -311,6 +313,7 @@ $bannerConfig = match ($order['status']) {
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-order-detail&id=<?= (int) $order['order_id'] ?>" method="POST">
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="update_status">
                 <input type="hidden" name="order_id" value="<?= (int) $order['order_id'] ?>">
                 <input type="hidden" name="new_status" value="Selesai">

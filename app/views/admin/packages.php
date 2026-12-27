@@ -143,6 +143,7 @@ $endRow = min($offset + $perPage, $totalPackages);
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-packages" method="POST" enctype="multipart/form-data" novalidate>
+                <?= csrfField() ?>
                 <input type="hidden" name="action" id="packageFormAction" value="<?= htmlspecialchars($old['modal_mode'] ?? 'create') ?>">
                 <input type="hidden" name="package_id" id="packageFormId" value="<?= (int) ($old['package_id'] ?? 0) ?>">
 
@@ -271,6 +272,7 @@ $endRow = min($offset + $perPage, $totalPackages);
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-packages" method="POST">
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="package_id" id="deletePackageId" value="0">
 

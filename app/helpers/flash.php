@@ -39,10 +39,13 @@ function redirect(string $url): never {
     exit;
 }
 
-function redirectWithErrors(string $url, array $errors, array $old = []): never {
+function redirectWithErrors(string $url, array $errors, array $old = [], ?string $message = null): never {
     setValidationErrors($errors);
     if (!empty($old)) {
         setOldInput($old);
+    }
+    if ($message !== null && $message !== '') {
+        setFlash('danger', $message);
     }
     redirect($url);
 }

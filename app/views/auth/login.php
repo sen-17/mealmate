@@ -35,6 +35,7 @@
             <?php endif; ?>
 
             <form action="index.php?page=login" method="POST" novalidate>
+                <?= csrfField() ?>
                 <div class="mb-3">
                     <div class="auth-input-group position-relative">
                         <i class="bi bi-envelope auth-input-icon"></i>

@@ -14,6 +14,7 @@
             <?= renderFlash($flash) ?>
 
             <form action="index.php?page=signup" method="POST" novalidate>
+                <?= csrfField() ?>
                 <div class="mb-3">
                     <div class="auth-input-group position-relative">
                         <i class="bi bi-person auth-input-icon"></i>

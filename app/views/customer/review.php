@@ -19,6 +19,7 @@
                 </div>
             <?php else: ?>
                 <form action="<?= escape($formAction) ?>" method="POST" id="reviewForm" novalidate>
+                    <?= csrfField() ?>
                     <input type="hidden" name="order_id" value="<?= (int) $orderId ?>">
 
                     <?php if ($generalError !== null): ?>

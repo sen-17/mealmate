@@ -128,6 +128,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-customers" method="POST" novalidate>
+                <?= csrfField() ?>
                 <input type="hidden" name="action" id="customerFormAction" value="<?= htmlspecialchars($old['modal_mode'] ?? 'create') ?>">
                 <input type="hidden" name="user_id" id="customerFormId" value="<?= (int) ($old['user_id'] ?? 0) ?>">
 
@@ -213,6 +214,7 @@
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-customers" method="POST">
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="user_id" id="deleteCustomerId" value="0">
 

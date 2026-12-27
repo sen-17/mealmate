@@ -64,6 +64,7 @@
                         </div>
 
                         <form id="profile-form" action="index.php?page=profile" method="POST" novalidate>
+                            <?= csrfField() ?>
                             <input type="hidden" name="action" value="update_profile">
 
                             <div class="profile-field">

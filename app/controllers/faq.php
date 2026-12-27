@@ -56,7 +56,7 @@ $faqs = [
         'question' => 'Bagaimana jika bukti pembayaran saya ditolak?',
         'answer' => '
             <p>Admin akan menolak bukti pembayaran yang bermasalah, misalnya foto buram atau nominal tidak sesuai. Alasannya bisa Anda lihat di halaman detail pesanan.</p>
-            <p>Pesanan yang ditolak tidak bisa dibayar ulang, jadi silakan buat pesanan baru dan unggah bukti transfer yang benar.</p>',
+            <p>Selama tanggal mulai langganan belum terlewati dan kuota slot masih tersedia, Anda dapat mengunggah ulang bukti transfer yang benar langsung dari halaman detail pesanan. Jika tanggal mulai sudah terlewati, silakan buat pesanan baru.</p>',
     ],
     [
         'question' => 'Apa arti status pesanan saya?',

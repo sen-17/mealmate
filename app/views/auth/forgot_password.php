@@ -13,6 +13,7 @@
         <?= renderFlash($flash, 'text-start small') ?>
 
         <form action="index.php?page=forgot-password" method="POST" class="text-start" novalidate>
+            <?= csrfField() ?>
             <div class="mb-3">
                 <div class="auth-input-group position-relative">
                     <i class="bi bi-envelope auth-input-icon"></i>

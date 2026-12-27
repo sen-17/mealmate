@@ -246,6 +246,7 @@ $backUrl = file_exists(__DIR__ . '/../../controllers/orders.php') ? 'index.php?p
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4 shadow">
             <form action="index.php?page=order-detail&id=<?= (int) $order['order_id'] ?>" method="POST">
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="cancel_order">
                 <input type="hidden" name="order_id" value="<?= (int) $order['order_id'] ?>">
                 <div class="modal-header border-0 pb-0">

@@ -123,6 +123,7 @@ $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
                     </div>
 
                     <form id="settings-profile-form" action="index.php?page=admin-settings&tab=profil" method="POST" novalidate>
+                        <?= csrfField() ?>
                         <input type="hidden" name="action" value="update_profile">
 
                         <div class="profile-field">
@@ -230,6 +231,7 @@ $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
                     </div>
 
                     <form id="settings-password-form" action="index.php?page=admin-settings&tab=password" method="POST" novalidate>
+                        <?= csrfField() ?>
                         <input type="hidden" name="action" value="change_password">
 
                         <div class="profile-field">
@@ -346,6 +348,7 @@ $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
 
                             <div class="settings-bank-controls">
                                 <form action="index.php?page=admin-settings&tab=bank" method="POST" class="m-0">
+                                    <?= csrfField() ?>
                                     <input type="hidden" name="action" value="bank_set_active">
                                     <input type="hidden" name="bank_id" value="<?= (int) $bank['bank_id'] ?>">
                                     <div class="form-switch settings-switch-wrap">
@@ -459,6 +462,7 @@ $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
             <?php endif; ?>
 
             <form action="index.php?page=admin-settings&tab=kapasitas" method="POST" novalidate>
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="update_slot_capacities">
 
                 <div class="row g-3 mb-4">
@@ -538,6 +542,7 @@ $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-settings&tab=bank" method="POST" novalidate>
+                <?= csrfField() ?>
                 <input type="hidden" name="action" id="bankFormAction" value="<?= $bankModalMode === 'update' ? 'bank_update' : 'bank_create' ?>">
                 <input type="hidden" name="bank_id" id="bankFormId" value="<?= (int) ($bankOld['bank_id'] ?? 0) ?>">
 
@@ -603,6 +608,7 @@ $activeHeader = $pageHeaderMap[$activeTab] ?? $pageHeaderMap['profil'];
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-settings&tab=bank" method="POST">
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="bank_delete">
                 <input type="hidden" name="bank_id" id="deleteBankId" value="0">
 

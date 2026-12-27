@@ -28,6 +28,7 @@ $slotOptions = [
         </div>
 
         <form action="index.php?page=checkout&package_id=<?= (int) $package['package_id'] ?>" method="POST" id="checkoutForm" novalidate>
+            <?= csrfField() ?>
             <input type="hidden" name="package_id" value="<?= (int) $package['package_id'] ?>">
 
             <div class="row g-4 align-items-start">

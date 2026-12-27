@@ -134,6 +134,7 @@ $bulanSingkat = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'S
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-schedules" method="POST" novalidate>
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="save">
                 <input type="hidden" name="original_date" id="scheduleOriginalDate" value="<?= htmlspecialchars($old['original_date'] ?? '') ?>">
                 <input type="hidden" name="original_slot" id="scheduleOriginalSlot" value="<?= htmlspecialchars($old['original_slot'] ?? '') ?>">
@@ -273,6 +274,7 @@ $bulanSingkat = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'S
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-schedules" method="POST">
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="date" id="deleteScheduleDate" value="">
                 <input type="hidden" name="slot" id="deleteScheduleSlot" value="">

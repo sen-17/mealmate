@@ -54,6 +54,7 @@ $endRow = min($offset + $perPage, $totalMenus);
         </div>
     <?php elseif ($viewMode === 'list'): ?>
         <form id="bulkDeleteForm" action="index.php?page=admin-menus&view=list" method="POST">
+            <?= csrfField() ?>
             <input type="hidden" name="action" value="bulk_delete">
             <input type="hidden" name="view" value="list">
             <div class="d-md-none d-flex align-items-center gap-2 px-3 py-2 mb-2 rounded-3" style="background-color: #F6F4ED;">
@@ -168,6 +169,7 @@ $endRow = min($offset + $perPage, $totalMenus);
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-menus&view=<?= urlencode($viewMode) ?>" method="POST" enctype="multipart/form-data" novalidate>
+                <?= csrfField() ?>
                 <input type="hidden" name="action" id="menuFormAction" value="<?= htmlspecialchars($old['modal_mode'] ?? 'create') ?>">
                 <input type="hidden" name="view" value="<?= htmlspecialchars($viewMode) ?>">
                 <input type="hidden" name="menu_id" id="menuFormId" value="<?= (int) ($old['menu_id'] ?? 0) ?>">
@@ -229,6 +231,7 @@ $endRow = min($offset + $perPage, $totalMenus);
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 rounded-4">
             <form action="index.php?page=admin-menus&view=<?= urlencode($viewMode) ?>" method="POST">
+                <?= csrfField() ?>
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="view" value="<?= htmlspecialchars($viewMode) ?>">
                 <input type="hidden" name="menu_id" id="deleteMenuId" value="0">
