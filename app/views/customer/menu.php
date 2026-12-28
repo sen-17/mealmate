@@ -200,6 +200,10 @@
                         <i class="bi bi-info-circle-fill text-success mt-1 flex-shrink-0"></i>
                         <span class="small text-muted">Menu ini disajikan sesuai jadwal harian dan tersedia melalui paket langganan MealMate (tidak dijual satuan).</span>
                     </div>
+                    <div class="mb-3">
+                        <h6 class="fw-semibold text-success mb-2">Ulasan Pelanggan</h6>
+                        <div id="menuDetailReviewsList" class="menu-detail-reviews-list d-flex flex-column gap-2"></div>
+                    </div>
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Tutup</button>
                         <a href="#packages-section" class="btn menu-detail-cta-btn rounded-3 px-4" id="menuDetailPackageLink">Lihat Paket Langganan</a>
@@ -212,6 +216,7 @@
     <script>
         const dailyData = <?= json_encode($dailyMenus); ?>;
         const weeklyData = <?= json_encode($weeklyMenus); ?>;
+        const menuReviewsData = <?= json_encode($menuReviews); ?>;
         const todayFormatted = <?= json_encode($tanggalHariIni); ?>;
     </script>
 </main>

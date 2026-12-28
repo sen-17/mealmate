@@ -170,6 +170,27 @@ function openMenuDetailModal(index) {
         descEl.textContent = item.description || 'Deskripsi menu belum tersedia.';
     }
 
+    const reviewsListEl = document.getElementById('menuDetailReviewsList');
+    if (reviewsListEl) {
+        const list = (typeof menuReviewsData === 'object' && menuReviewsData !== null)
+            ? (menuReviewsData[item.menu_id] || [])
+            : [];
+        if (list.length === 0) {
+            reviewsListEl.innerHTML = '<p class="text-muted small mb-0">Belum ada ulasan untuk menu ini.</p>';
+        } else {
+            reviewsListEl.innerHTML = list.map((rev) => `
+                <div class="menu-review-item rounded-3 p-2 px-3">
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <span class="fw-semibold small text-dark">${escapeHtml(rev.customer_name)}</span>
+                        <span class="text-muted menu-review-date">${escapeHtml(rev.date)}</span>
+                    </div>
+                    <div class="text-warning small my-1">${buildStarsHtml(rev.rating)}</div>
+                    ${rev.comment ? `<p class="small text-muted mb-0">${escapeHtml(rev.comment)}</p>` : ''}
+                </div>
+            `).join('');
+        }
+    }
+
     bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
 

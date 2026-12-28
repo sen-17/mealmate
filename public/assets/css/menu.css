@@ -306,6 +306,21 @@
     border: 1px solid #E3EFE6;
 }
 
+.menu-detail-reviews-list {
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.menu-review-item {
+    background-color: #FAF9F5;
+    border: 1px solid #ECE8DC;
+}
+
+.menu-review-date {
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
 .menu-detail-cta-btn {
     background-color: #1F5A3F;
     color: #fff;

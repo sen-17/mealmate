@@ -4,6 +4,7 @@ date_default_timezone_set('Asia/Jakarta');
 require_once __DIR__ . '/../models/MenuModel.php';
 require_once __DIR__ . '/../models/PackageModel.php';
 require_once __DIR__ . '/../models/OrderModel.php';
+require_once __DIR__ . '/../models/ReviewModel.php';
 
 autoCompleteExpiredOrders();
 
@@ -33,6 +34,12 @@ foreach ($listHari as $index => $namaHari) {
     ];
 }
 
+$menuIds = array_column($dailyMenus, 'menu_id');
+foreach ($menusByDate as $dayMenus) {
+    $menuIds = array_merge($menuIds, array_column($dayMenus, 'menu_id'));
+}
+$menuReviews = getReviewsByMenuIds($menuIds);
+
 $packages = getAllPackages();
 $nearestQuota = getNearestAvailableDateSummary();
 $nearestQuotaDt = new DateTimeImmutable($nearestQuota['date']);
@@ -43,6 +50,7 @@ render('customer/menu', [
     'tanggalHariIni' => $tanggalHariIni,
     'dailyMenus' => $dailyMenus,
     'weeklyMenus' => $weeklyMenus,
+    'menuReviews' => $menuReviews,
     'packages' => $packages,
     'nearestQuota' => $nearestQuota,
     'nearestQuotaDateLabel' => $nearestQuotaDateLabel,

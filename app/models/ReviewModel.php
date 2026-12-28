@@ -204,3 +204,39 @@ function getAdminReviews(
     $stmt->execute();
     return $stmt->fetchAll();
 }
+
+function getReviewsByMenuIds(array $menuIds, int $perMenuLimit = 20): array {
+    $ids = array_values(array_unique(array_filter(array_map('intval', $menuIds), static fn (int $id): bool => $id > 0)));
+    if (empty($ids)) {
+        return [];
+    }
+
+    $pdo = getDBConnection();
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $pdo->prepare(
+        "SELECT r.menu_id, r.rating, r.comment, r.created_at, u.name AS customer_name
+         FROM reviews r
+         JOIN orders o ON o.order_id = r.order_id
+         JOIN users u ON u.user_id = o.user_id
+         WHERE r.menu_id IN ({$placeholders})
+         ORDER BY r.created_at DESC, r.review_id DESC"
+    );
+    $stmt->execute($ids);
+
+    $grouped = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $menuId = (int) $row['menu_id'];
+        if (isset($grouped[$menuId]) && count($grouped[$menuId]) >= $perMenuLimit) {
+            continue;
+        }
+        $ts = strtotime((string) $row['created_at']);
+        $grouped[$menuId][] = [
+            'customer_name' => (string) $row['customer_name'],
+            'rating' => (int) $row['rating'],
+            'comment' => trim((string) ($row['comment'] ?? '')),
+            'date' => $ts ? formatDateIndo(date('Y-m-d', $ts), true) : '',
+        ];
+    }
+
+    return $grouped;
+}
