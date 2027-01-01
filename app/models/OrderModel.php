@@ -896,7 +896,7 @@ function updateOrderStatusByAdmin(int $orderId, string $newStatus): array {
     }
 
     $allowedTransitions = [
-        'Aktif' => ['Selesai'],
+        'Aktif' => ['Selesai', 'Dibatalkan'],
     ];
 
     $currentStatus = $order['status'];
@@ -908,8 +908,14 @@ function updateOrderStatusByAdmin(int $orderId, string $newStatus): array {
     }
 
     $pdo = getDBConnection();
-    $stmt = $pdo->prepare("UPDATE orders SET status = :status WHERE order_id = :id");
-    $stmt->execute(['status' => $newStatus, 'id' => $orderId]);
+    $stmt = $pdo->prepare("UPDATE orders SET status = :status WHERE order_id = :id AND status = :current_status");
+    $stmt->execute(['status' => $newStatus, 'id' => $orderId, 'current_status' => $currentStatus]);
+    if ($stmt->rowCount() === 0) {
+        return [
+            'ok' => false,
+            'message' => 'Gagal memperbarui status karena status pesanan sudah berubah. Silakan muat ulang halaman.',
+        ];
+    }
 
     return ['ok' => true];
 }
