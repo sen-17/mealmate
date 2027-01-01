@@ -20,6 +20,8 @@ public/assets/img/img_*
 .php-cs-fixer.cache
 
 *.log
+
+static/uploads/demo-proof-*
 /var/cache/
 /var/logs/
 
