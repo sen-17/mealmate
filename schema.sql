@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     email VARCHAR(120) NOT NULL UNIQUE,
+    phone_number VARCHAR(15) NULL,
+    address TEXT NULL,
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('customer', 'admin') NOT NULL DEFAULT 'customer',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -32,7 +34,8 @@ CREATE TABLE IF NOT EXISTS packages (
     price INT NOT NULL,
     duration_days INT NOT NULL,
     applicable_days ENUM('Senin-Jumat', 'Setiap Hari') NOT NULL DEFAULT 'Senin-Jumat',
-    description TEXT
+    description TEXT,
+    image VARCHAR(255) DEFAULT NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS daily_menus (
