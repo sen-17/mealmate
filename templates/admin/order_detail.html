@@ -1,5 +1,6 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Detail Pesanan #ORD-{{ '%04d'|format(pesanan.order_id) }} — MealMate{% endblock %}
+{% from "_badges.html" import status_badge, slot_badge %}
+{% block title %}Detail Pesanan #ORD-{{ '%04d'|format(pesanan.order_id) }} - MealMate{% endblock %}
 
 {% block admin_content %}
 <div class="mb-3">
@@ -17,7 +18,7 @@
           <h1 class="h4 fw-bold mb-1">#ORD-{{ '%04d'|format(pesanan.order_id) }}</h1>
           <div class="small text-secondary">Dibuat {{ pesanan.created_at|tgl_id }}</div>
         </div>
-        <span class="admin-badge fs-6 px-3 py-2">{{ pesanan.status }}</span>
+        {{ status_badge(pesanan.status, 'fs-6 px-3 py-2') }}
       </div>
 
       {% if pesanan.status == 'Ditolak' and pesanan.rejection_reason %}
@@ -48,7 +49,7 @@
             <dt class="col-5 text-secondary">Durasi</dt>
             <dd class="col-7">{{ pesanan.duration_days }} Hari · {{ pesanan.applicable_days }}</dd>
             <dt class="col-5 text-secondary">Slot</dt>
-            <dd class="col-7">{{ pesanan.slot }} — {{ slot_labels[pesanan.slot] }}</dd>
+            <dd class="col-7">{{ slot_badge(pesanan.slot) }} <div class="text-secondary mt-1">{{ slot_labels[pesanan.slot] }}</div></dd>
             <dt class="col-5 text-secondary">Mulai</dt>
             <dd class="col-7 font-mono-num">{{ pesanan.start_date|tgl_id }}</dd>
             <dt class="col-5 text-secondary">Selesai</dt>
@@ -112,7 +113,7 @@
         <dt class="col-6 text-secondary">Paket</dt>
         <dd class="col-6 text-end">{{ pesanan.package_name }}</dd>
         <dt class="col-6 text-secondary">Status</dt>
-        <dd class="col-6 text-end fw-semibold">{{ pesanan.status }}</dd>
+        <dd class="col-6 text-end">{{ status_badge(pesanan.status) }}</dd>
       </dl>
     </div>
   </div>

@@ -1,10 +1,11 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Jadwal &amp; Kuota — MealMate{% endblock %}
+{% from "_badges.html" import slot_badge, render_pagination %}
+{% block title %}Jadwal &amp; Kuota - MealMate{% endblock %}
 
 {% block admin_content %}
 <div class="row g-4">
   <div class="col-lg-4">
-    <div class="mm-card p-4 mb-4">
+    <div class="mm-card p-4">
       <div class="mm-eyebrow mb-1">Pengaturan Dapur</div>
       <h2 class="h5 fw-bold mb-3">Batas Kapasitas Slot</h2>
       <form method="post" action="{{ url_for('admin.simpan_kuota') }}">
@@ -18,52 +19,17 @@
         <button type="submit" class="btn mm-btn-primary w-100">Simpan Kapasitas</button>
       </form>
     </div>
-
-    <div class="mm-card p-4">
-      <div class="mm-eyebrow mb-1">Jadwal Harian</div>
-      <h2 class="h5 fw-bold mb-3">{% if jadwal_edit %}Ubah Jadwal{% else %}Tambah / Atur Jadwal{% endif %}</h2>
-      <form method="post" action="{{ url_for('admin.jadwal_simpan') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="original_date" value="{{ jadwal_edit.menu_date if jadwal_edit else '' }}">
-        <input type="hidden" name="original_slot" value="{{ jadwal_edit.slot if jadwal_edit else '' }}">
-        <div class="mb-3">
-          <label for="date" class="form-label small fw-semibold">Tanggal Penyajian</label>
-          <input type="date" id="date" name="date" class="form-control" value="{{ jadwal_edit.menu_date if jadwal_edit else hari_ini }}" required>
-        </div>
-        <div class="mb-3">
-          <label for="slot" class="form-label small fw-semibold">Slot Waktu</label>
-          <select id="slot" name="slot" class="form-select" required>
-            {% for s in slot_labels %}
-              <option value="{{ s }}" {% if jadwal_edit and jadwal_edit.slot == s %}selected{% endif %}>{{ s }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="mb-4">
-          <label for="menu_id" class="form-label small fw-semibold">Menu Disajikan</label>
-          <select id="menu_id" name="menu_id" class="form-select" required>
-            <option value="" disabled {% if not jadwal_edit %}selected{% endif %}>Pilih menu...</option>
-            {% for m in semua_menu %}
-              <option value="{{ m.menu_id }}" {% if jadwal_edit and jadwal_edit.menu_id == m.menu_id %}selected{% endif %}>{{ m.menu_name }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="d-flex gap-2">
-          <button type="submit" class="btn mm-btn-primary flex-grow-1">Simpan Jadwal</button>
-          {% if jadwal_edit %}
-            <a href="{{ url_for('admin.schedules') }}" class="btn btn-outline-secondary">Batal</a>
-          {% endif %}
-        </div>
-      </form>
-    </div>
   </div>
 
   <div class="col-lg-8">
     <section class="mm-card p-4">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
         <h2 class="h5 fw-bold mb-0">Jadwal Menu</h2>
-        <span class="small text-secondary">{{ hari_ini_label }} — {{ batas_label }}</span>
+        <button type="button" class="btn mm-btn-primary btn-sm px-3" style="min-height: 38px;" data-bs-toggle="modal" data-bs-target="#scheduleFormModal">
+          <i class="bi bi-plus-lg"></i>Tambah Jadwal
+        </button>
       </div>
-      <p class="small text-secondary mb-3">Menampilkan jadwal 14 hari ke depan (hari ini hingga {{ batas_label }}).</p>
+      <p class="small text-secondary mb-3">{{ hari_ini_label }} - {{ batas_label }} (14 hari ke depan)</p>
 
       {% if jadwal %}
         <div class="table-responsive">
@@ -83,7 +49,7 @@
                     <td class="font-mono-num small text-nowrap">
                       {% if loop.first %}{{ tanggal|tgl_id }}{% endif %}
                     </td>
-                    <td><span class="mm-pill mm-pill-forest">{{ item.slot }}</span></td>
+                    <td>{{ slot_badge(item.slot) }}</td>
                     <td>
                       <div class="d-flex align-items-center gap-2">
                         <img src="{{ url_for('static', filename='img/' ~ (item.image or 'nasi-lemak.webp')) }}" alt="{{ item.menu_name }}" class="admin-thumb rounded-2">
@@ -94,12 +60,12 @@
                       </div>
                     </td>
                     <td class="text-end text-nowrap">
-                      <a href="{{ url_for('admin.schedules', edit_date=tanggal, edit_slot=item.slot) }}#date" class="btn btn-sm admin-detail-btn"><i class="bi bi-pencil"></i></a>
+                      <a href="{{ url_for('admin.schedules', edit_date=tanggal, edit_slot=item.slot, p=pagination.halaman) }}" class="btn btn-sm admin-detail-btn" title="Ubah Jadwal"><i class="bi bi-pencil"></i></a>
                       <form method="post" action="{{ url_for('admin.jadwal_hapus') }}" class="d-inline" onsubmit="return confirm('Hapus jadwal ini?');">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="date" value="{{ tanggal }}">
                         <input type="hidden" name="slot" value="{{ item.slot }}">
-                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Jadwal"><i class="bi bi-trash"></i></button>
                       </form>
                     </td>
                   </tr>
@@ -108,6 +74,8 @@
             </tbody>
           </table>
         </div>
+
+        {{ render_pagination(pagination, 'admin.schedules', 'jadwal') }}
       {% else %}
         <div class="text-center py-5 text-secondary small">
           <i class="bi bi-calendar3 fs-1 d-block mb-2"></i>
@@ -117,4 +85,69 @@
     </section>
   </div>
 </div>
+
+<div class="modal fade" id="scheduleFormModal" tabindex="-1" aria-labelledby="scheduleFormModalLabel" aria-hidden="true" {% if jadwal_edit %}data-auto-open="true"{% endif %}>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
+      <form method="post" action="{{ url_for('admin.jadwal_simpan') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="original_date" value="{{ jadwal_edit.menu_date if jadwal_edit else '' }}">
+        <input type="hidden" name="original_slot" value="{{ jadwal_edit.slot if jadwal_edit else '' }}">
+
+        <div class="modal-header border-bottom-0 pb-0 px-4 pt-4">
+          <h5 class="modal-title fw-bold" id="scheduleFormModalLabel">{% if jadwal_edit %}Ubah Jadwal{% else %}Tambah / Atur Jadwal{% endif %}</h5>
+          {% if jadwal_edit %}
+            <a href="{{ url_for('admin.schedules', p=pagination.halaman) }}" class="btn-close" aria-label="Tutup"></a>
+          {% else %}
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          {% endif %}
+        </div>
+
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label for="date" class="form-label small fw-semibold">Tanggal Penyajian</label>
+            <input type="date" id="date" name="date" class="form-control" value="{{ jadwal_edit.menu_date if jadwal_edit else hari_ini }}" required>
+          </div>
+          <div class="mb-3">
+            <label for="slot" class="form-label small fw-semibold">Slot Waktu</label>
+            <select id="slot" name="slot" class="form-select" required>
+              {% for s in slot_labels %}
+                <option value="{{ s }}" {% if jadwal_edit and jadwal_edit.slot == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-0">
+            <label for="menu_id" class="form-label small fw-semibold">Menu Disajikan</label>
+            <select id="menu_id" name="menu_id" class="form-select" required>
+              <option value="" disabled {% if not jadwal_edit %}selected{% endif %}>Pilih menu...</option>
+              {% for m in semua_menu %}
+                <option value="{{ m.menu_id }}" {% if jadwal_edit and jadwal_edit.menu_id == m.menu_id %}selected{% endif %}>{{ m.menu_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top-0 px-4 pb-4">
+          {% if jadwal_edit %}
+            <a href="{{ url_for('admin.schedules', p=pagination.halaman) }}" class="btn btn-light rounded-3 px-3">Batal</a>
+          {% else %}
+            <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+          {% endif %}
+          <button type="submit" class="btn mm-btn-primary px-4">Simpan Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('scheduleFormModal');
+    if (modalEl && modalEl.dataset.autoOpen === 'true') {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+  });
+</script>
 {% endblock %}

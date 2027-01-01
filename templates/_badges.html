@@ -1,0 +1,51 @@
+{% macro status_badge(status, extra_class='') -%}
+  {%- if status == 'Menunggu Verifikasi' -%}
+    {%- set cls = 'mm-status-pending' -%}
+  {%- elif status == 'Aktif' -%}
+    {%- set cls = 'mm-status-active' -%}
+  {%- elif status == 'Selesai' -%}
+    {%- set cls = 'mm-status-completed' -%}
+  {%- elif status in ('Ditolak', 'Dibatalkan') -%}
+    {%- set cls = 'mm-status-rejected' -%}
+  {%- else -%}
+    {%- set cls = 'mm-status-unpaid' -%}
+  {%- endif -%}
+  <span class="mm-status-pill {{ cls }} {{ extra_class }}"><span class="status-dot"></span>{{ status }}</span>
+{%- endmacro %}
+
+{% macro slot_badge(slot) -%}
+  {%- if slot == 'Pagi' -%}
+    {%- set cls = 'mm-slot-pagi' -%}
+    {%- set icon = 'bi-sunrise' -%}
+  {%- elif slot == 'Siang' -%}
+    {%- set cls = 'mm-slot-siang' -%}
+    {%- set icon = 'bi-sun' -%}
+  {%- else -%}
+    {%- set cls = 'mm-slot-malam' -%}
+    {%- set icon = 'bi-moon-stars' -%}
+  {%- endif -%}
+  <span class="mm-slot-pill {{ cls }}"><i class="bi {{ icon }}"></i>{{ slot }}</span>
+{%- endmacro %}
+
+{% macro render_pagination(pagination, endpoint, label='data', params={}) -%}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 mt-3 border-top">
+    <span class="small text-secondary">Menampilkan {{ pagination.mulai }}-{{ pagination.selesai }} dari {{ pagination.total }} {{ label }}</span>
+    {% if pagination.total_halaman > 1 %}
+      <nav aria-label="Navigasi halaman {{ label }}">
+        <ul class="pagination pagination-sm mm-pagination mb-0">
+          <li class="page-item {% if not pagination.ada_sebelum %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for(endpoint, p=pagination.halaman - 1, **params) }}" aria-label="Sebelumnya">&laquo; Prev</a>
+          </li>
+          {% for nomor in pagination.nomor %}
+            <li class="page-item {% if nomor == pagination.halaman %}active{% endif %}">
+              <a class="page-link" href="{{ url_for(endpoint, p=nomor, **params) }}">{{ nomor }}</a>
+            </li>
+          {% endfor %}
+          <li class="page-item {% if not pagination.ada_sesudah %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for(endpoint, p=pagination.halaman + 1, **params) }}" aria-label="Berikutnya">Next &raquo;</a>
+          </li>
+        </ul>
+      </nav>
+    {% endif %}
+  </div>
+{%- endmacro %}

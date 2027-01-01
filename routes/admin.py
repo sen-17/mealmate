@@ -516,6 +516,15 @@ def paket_hapus(package_id):
 def schedules():
     hari_ini = hari_ini_wib()
     batas = hari_ini + timedelta(days=13)
+    total = query_one(
+        """
+        SELECT COUNT(*) AS jml
+        FROM daily_menus dm
+        WHERE dm.menu_date BETWEEN %s AND %s
+        """,
+        (hari_ini, batas),
+    )["jml"]
+    pag = info_pagination(total, request.args.get("p", 1), 12)
     jadwal = query_all(
         """
         SELECT dm.daily_menu_id, dm.menu_date, dm.slot, dm.menu_id,
@@ -524,8 +533,9 @@ def schedules():
         JOIN menus m ON m.menu_id = dm.menu_id
         WHERE dm.menu_date BETWEEN %s AND %s
         ORDER BY dm.menu_date ASC, FIELD(dm.slot, 'Pagi', 'Siang', 'Malam')
+        LIMIT %s OFFSET %s
         """,
-        (hari_ini, batas),
+        (hari_ini, batas, 12, pag["offset"]),
     )
     semua_menu = query_all("SELECT menu_id, menu_name FROM menus ORDER BY menu_name ASC")
 
@@ -552,6 +562,7 @@ def schedules():
         slot_labels=SLOT_LABELS,
         jadwal_edit=jadwal_edit,
         batas_label=format_tanggal_lengkap_id(batas),
+        pagination=pag,
     )
 
 

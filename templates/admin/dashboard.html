@@ -1,5 +1,6 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Dashboard Admin — MealMate{% endblock %}
+{% from "_badges.html" import status_badge, slot_badge %}
+{% block title %}Dashboard Admin - MealMate{% endblock %}
 
 {% block admin_content %}
 <div class="small text-secondary mb-3">{{ hari_ini_label }}</div>
@@ -44,7 +45,10 @@
             <a href="{{ url_for('admin.order_detail', order_id=p.order_id) }}" class="admin-list-row d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 rounded-3 border text-decoration-none text-reset">
               <div>
                 <div class="fw-semibold small">#ORD-{{ '%04d'|format(p.order_id) }} · {{ p.customer_name }}</div>
-                <div class="small text-secondary">{{ p.package_name }} · {{ p.start_date|tgl_id }} · Slot {{ p.slot }}</div>
+                <div class="d-flex flex-wrap align-items-center gap-2 small text-secondary mt-1">
+                  <span>{{ p.package_name }} · {{ p.start_date|tgl_id }}</span>
+                  {{ slot_badge(p.slot) }}
+                </div>
               </div>
               <span class="font-mono-num fw-bold small">{{ p.total_price|rupiah }}</span>
             </a>
@@ -70,7 +74,7 @@
                 <div class="fw-semibold small">#ORD-{{ '%04d'|format(p.order_id) }} · {{ p.customer_name }}</div>
                 <div class="small text-secondary">{{ p.package_name }}</div>
               </div>
-              <span class="admin-badge">{{ p.status }}</span>
+              {{ status_badge(p.status) }}
             </a>
           {% endfor %}
         </div>

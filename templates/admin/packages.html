@@ -1,122 +1,130 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Kelola Paket — MealMate{% endblock %}
+{% from "_badges.html" import render_pagination %}
+{% block title %}Kelola Paket - MealMate{% endblock %}
 
 {% block admin_content %}
-<div class="row g-4">
-  <div class="col-lg-4">
-    <div class="mm-card p-4">
-      <h2 class="h5 fw-bold mb-3">{% if paket_edit %}Ubah Paket{% else %}Tambah Paket{% endif %}</h2>
-
-      <form method="post" action="{{ url_for('admin.paket_simpan') }}" enctype="multipart/form-data">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="package_id" value="{{ paket_edit.package_id if paket_edit else 0 }}">
-        <div class="mb-3">
-          <label for="package_name" class="form-label small fw-semibold">Nama Paket</label>
-          <input type="text" id="package_name" name="package_name" class="form-control" maxlength="100" value="{{ paket_edit.package_name if paket_edit else '' }}" required>
-        </div>
-        <div class="row g-2 mb-3">
-          <div class="col-6">
-            <label for="price" class="form-label small fw-semibold">Harga (Rp)</label>
-            <input type="number" id="price" name="price" class="form-control font-mono-num" min="1" max="2000000000" value="{{ paket_edit.price if paket_edit else '' }}" required>
-          </div>
-          <div class="col-6">
-            <label for="duration_days" class="form-label small fw-semibold">Durasi (Hari)</label>
-            <input type="number" id="duration_days" name="duration_days" class="form-control font-mono-num" min="1" max="365" value="{{ paket_edit.duration_days if paket_edit else '' }}" required>
-          </div>
-        </div>
-        <div class="mb-3">
-          <label for="applicable_days" class="form-label small fw-semibold">Hari Berlaku</label>
-          <select id="applicable_days" name="applicable_days" class="form-select">
-            {% for h in hari_berlaku %}
-              <option value="{{ h }}" {% if paket_edit and paket_edit.applicable_days == h %}selected{% endif %}>{{ h }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="mb-3">
-          <label for="pkg_desc" class="form-label small fw-semibold">Deskripsi</label>
-          <textarea id="pkg_desc" name="description" rows="3" maxlength="5000" class="form-control" required>{{ paket_edit.description if paket_edit else '' }}</textarea>
-        </div>
-        <div class="mb-4">
-          <label for="image" class="form-label small fw-semibold">Foto Paket (JPG, PNG, WEBP · maks. 2 MB)</label>
-          <div class="mb-2">
-            <img id="packageImagePreview" src="{{ url_for('static', filename='img/' ~ (paket_edit.image if paket_edit and paket_edit.image else 'nasi-lemak.webp')) }}" alt="Pratinjau gambar paket" class="admin-package-preview">
-          </div>
-          <input type="file" id="image" name="image" class="form-control" accept="image/png,image/jpeg,image/webp">
-          <div class="form-text">{% if paket_edit %}Biarkan kosong jika tidak ingin mengganti gambar.{% else %}Pratinjau akan berubah setelah gambar dipilih.{% endif %}</div>
-        </div>
-        <div class="d-flex gap-2">
-          <button type="submit" class="btn mm-btn-primary flex-grow-1">Simpan Paket</button>
-          {% if paket_edit %}
-            <a href="{{ url_for('admin.packages') }}" class="btn btn-outline-secondary">Batal</a>
-          {% endif %}
-        </div>
+<section class="mm-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h2 class="h5 fw-bold mb-0">Daftar Paket</h2>
+    <div class="d-flex flex-wrap gap-2">
+      <form method="get" class="d-flex gap-2">
+        <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Cari paket..." maxlength="100">
+        <button type="submit" class="btn mm-btn-outline btn-sm px-3">Cari</button>
+        {% if q %}<a href="{{ url_for('admin.packages') }}" class="btn btn-outline-secondary btn-sm px-3">Reset</a>{% endif %}
       </form>
+      <button type="button" class="btn mm-btn-primary btn-sm px-3" style="min-height: 38px;" data-bs-toggle="modal" data-bs-target="#packageFormModal">
+        <i class="bi bi-plus-lg"></i>Tambah Paket
+      </button>
     </div>
   </div>
 
-  <div class="col-lg-8">
-    <section class="mm-card p-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2 class="h5 fw-bold mb-0">Daftar Paket</h2>
-        <form method="get" class="d-flex gap-2">
-          <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Cari paket..." maxlength="100">
-          <button type="submit" class="btn mm-btn-outline btn-sm px-3">Cari</button>
-          {% if q %}<a href="{{ url_for('admin.packages') }}" class="btn btn-outline-secondary btn-sm px-3">Reset</a>{% endif %}
-        </form>
-      </div>
+  {% if paket_list %}
+    <div class="table-responsive">
+      <table class="table mm-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Paket</th>
+            <th>Harga</th>
+            <th>Durasi</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in paket_list %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <img src="{{ url_for('static', filename='img/' ~ (p.image or 'nasi-lemak.webp')) }}" alt="{{ p.package_name }}" class="admin-thumb rounded-2">
+                  <div>
+                    <div class="fw-semibold small">{{ p.package_name }}</div>
+                    <div class="small text-secondary">{{ p.applicable_days }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="font-mono-num fw-semibold small text-nowrap">{{ p.price|rupiah }}</td>
+              <td class="small">{{ p.duration_days }} Hari</td>
+              <td class="text-end text-nowrap">
+                <a href="{{ url_for('admin.packages', edit=p.package_id, q=q, p=pagination.halaman) }}" class="btn btn-sm admin-detail-btn" title="Ubah Paket"><i class="bi bi-pencil"></i></a>
+                <form method="post" action="{{ url_for('admin.paket_hapus', package_id=p.package_id) }}" class="d-inline" onsubmit="return confirm('Hapus paket ini?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Paket"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
 
-      {% if paket_list %}
-        <div class="table-responsive">
-          <table class="table mm-table align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Paket</th>
-                <th>Harga</th>
-                <th>Durasi</th>
-                <th class="text-end">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for p in paket_list %}
-                <tr>
-                  <td>
-                    <div class="d-flex align-items-center gap-2">
-                      <img src="{{ url_for('static', filename='img/' ~ (p.image or 'nasi-lemak.webp')) }}" alt="{{ p.package_name }}" class="admin-thumb rounded-2">
-                      <div>
-                        <div class="fw-semibold small">{{ p.package_name }}</div>
-                        <div class="small text-secondary">{{ p.applicable_days }}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td class="font-mono-num fw-semibold small text-nowrap">{{ p.price|rupiah }}</td>
-                  <td class="small">{{ p.duration_days }} Hari</td>
-                  <td class="text-end text-nowrap">
-                    <a href="{{ url_for('admin.packages', edit=p.package_id, q=q) }}#package_name" class="btn btn-sm admin-detail-btn"><i class="bi bi-pencil"></i></a>
-                    <form method="post" action="{{ url_for('admin.paket_hapus', package_id=p.package_id) }}" class="d-inline" onsubmit="return confirm('Hapus paket ini?');">
-                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                      <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                    </form>
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
+    {{ render_pagination(pagination, 'admin.packages', 'paket', {'q': q}) }}
+  {% else %}
+    <div class="text-center py-4 text-secondary small">Belum ada paket yang sesuai pencarian.</div>
+  {% endif %}
+</section>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 mt-2 border-top">
-          <span class="small text-secondary">Menampilkan {{ pagination.mulai }}–{{ pagination.selesai }} dari {{ pagination.total }} paket</span>
-          {% if pagination.total_halaman > 1 %}
-            <div class="d-flex gap-1">
-              {% for nomor in pagination.nomor %}
-                <a href="{{ url_for('admin.packages', q=q, p=nomor) }}" class="btn btn-sm {% if nomor == pagination.halaman %}btn-success text-white{% else %}btn-outline-secondary{% endif %}">{{ nomor }}</a>
-              {% endfor %}
-            </div>
+<div class="modal fade" id="packageFormModal" tabindex="-1" aria-labelledby="packageFormModalLabel" aria-hidden="true" {% if paket_edit %}data-auto-open="true"{% endif %}>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
+      <form method="post" action="{{ url_for('admin.paket_simpan') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="package_id" value="{{ paket_edit.package_id if paket_edit else 0 }}">
+
+        <div class="modal-header border-bottom-0 pb-0 px-4 pt-4">
+          <h5 class="modal-title fw-bold" id="packageFormModalLabel">{% if paket_edit %}Ubah Paket{% else %}Tambah Paket{% endif %}</h5>
+          {% if paket_edit %}
+            <a href="{{ url_for('admin.packages', q=q, p=pagination.halaman) }}" class="btn-close" aria-label="Tutup"></a>
+          {% else %}
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
           {% endif %}
         </div>
-      {% else %}
-        <div class="text-center py-4 text-secondary small">Belum ada paket yang sesuai pencarian.</div>
-      {% endif %}
-    </section>
+
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label for="package_name" class="form-label small fw-semibold">Nama Paket</label>
+            <input type="text" id="package_name" name="package_name" class="form-control" maxlength="100" value="{{ paket_edit.package_name if paket_edit else '' }}" required>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label for="price" class="form-label small fw-semibold">Harga (Rp)</label>
+              <input type="number" id="price" name="price" class="form-control font-mono-num" min="1" max="2000000000" value="{{ paket_edit.price if paket_edit else '' }}" required>
+            </div>
+            <div class="col-6">
+              <label for="duration_days" class="form-label small fw-semibold">Durasi (Hari)</label>
+              <input type="number" id="duration_days" name="duration_days" class="form-control font-mono-num" min="1" max="365" value="{{ paket_edit.duration_days if paket_edit else '' }}" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="applicable_days" class="form-label small fw-semibold">Hari Berlaku</label>
+            <select id="applicable_days" name="applicable_days" class="form-select">
+              {% for h in hari_berlaku %}
+                <option value="{{ h }}" {% if paket_edit and paket_edit.applicable_days == h %}selected{% endif %}>{{ h }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="pkg_desc" class="form-label small fw-semibold">Deskripsi</label>
+            <textarea id="pkg_desc" name="description" rows="3" maxlength="5000" class="form-control" required>{{ paket_edit.description if paket_edit else '' }}</textarea>
+          </div>
+          <div class="mb-0">
+            <label for="image" class="form-label small fw-semibold">Foto Paket (JPG, PNG, WEBP · maks. 2 MB)</label>
+            <div class="mb-2">
+              <img id="packageImagePreview" src="{{ url_for('static', filename='img/' ~ (paket_edit.image if paket_edit and paket_edit.image else 'nasi-lemak.webp')) }}" alt="Pratinjau gambar paket" class="admin-package-preview">
+            </div>
+            <input type="file" id="image" name="image" class="form-control" accept="image/png,image/jpeg,image/webp">
+            <div class="form-text">{% if paket_edit %}Biarkan kosong jika tidak ingin mengganti gambar.{% else %}Pratinjau akan berubah setelah gambar dipilih.{% endif %}</div>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top-0 px-4 pb-4">
+          {% if paket_edit %}
+            <a href="{{ url_for('admin.packages', q=q, p=pagination.halaman) }}" class="btn btn-light rounded-3 px-3">Batal</a>
+          {% else %}
+            <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+          {% endif %}
+          <button type="submit" class="btn mm-btn-primary px-4">Simpan Paket</button>
+        </div>
+      </form>
+    </div>
   </div>
 </div>
 {% endblock %}
@@ -124,20 +132,18 @@
 {% block extra_js %}
 <script>
   document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('packageFormModal');
+    if (modalEl && modalEl.dataset.autoOpen === 'true') {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
     const input = document.getElementById('image');
     const preview = document.getElementById('packageImagePreview');
-    if (!input || !preview) {
-      return;
-    }
+    if (!input || !preview) return;
     let objectUrl = null;
     input.addEventListener('change', function () {
       const file = input.files && input.files[0];
-      if (!file) {
-        return;
-      }
-      if (objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-      }
+      if (!file) return;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
       objectUrl = URL.createObjectURL(file);
       preview.src = objectUrl;
     });

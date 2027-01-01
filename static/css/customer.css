@@ -152,21 +152,6 @@
   font-weight: 600;
 }
 
-.mm-slot-pagi {
-  background: #FFF3CD;
-  color: #856404;
-}
-
-.mm-slot-siang {
-  background: #FFE5D9;
-  color: #D9480F;
-}
-
-.mm-slot-malam {
-  background: #E2E8F0;
-  color: #1E293B;
-}
-
 .mm-slot-badge i {
   color: inherit;
 }

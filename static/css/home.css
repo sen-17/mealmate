@@ -103,8 +103,17 @@
   gap: 14px;
 }
 
+.feature-wrapper {
+  background-color: var(--mm-surface);
+  border: 1px solid var(--mm-border);
+  border-radius: 20px;
+  padding: 32px 28px;
+  box-shadow: 0 6px 20px rgba(20, 83, 60, 0.045);
+}
+
 .steps-wrapper {
   background-color: #F4F7F0;
+  border: 1px solid #DDE7DC;
   border-radius: 20px;
   padding: 36px 28px;
 }
@@ -149,10 +158,6 @@
   line-height: 1.6;
   color: #4a4a4a;
   margin: 0;
-}
-
-.feature-wrapper {
-  padding: 8px 0;
 }
 
 .banner-content {
@@ -312,6 +317,7 @@
     width: 100%;
   }
 
+  .feature-wrapper,
   .steps-wrapper {
     padding: 24px 18px;
   }

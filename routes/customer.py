@@ -56,7 +56,7 @@ FITUR_BERANDA = [
     {
         "icon": "clock.svg",
         "title": "On-Time",
-        "desc": "Pesanan selalu tepat waktu, sesuai jadwal.",
+        "desc": "Pesanan selalu tepat waktu, sesuai jadwal pengantaran.",
     },
 ]
 

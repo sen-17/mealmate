@@ -1,98 +1,117 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Kelola Menu — MealMate{% endblock %}
+{% from "_badges.html" import render_pagination %}
+{% block title %}Kelola Menu - MealMate{% endblock %}
 
 {% block admin_content %}
-<div class="row g-4">
-  <div class="col-lg-4">
-    <div class="mm-card p-4">
-      <h2 class="h5 fw-bold mb-3">{% if menu_edit %}Ubah Menu{% else %}Tambah Menu{% endif %}</h2>
+<section class="mm-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h2 class="h5 fw-bold mb-0">Daftar Menu</h2>
+    <div class="d-flex flex-wrap gap-2">
+      <form method="get" class="d-flex gap-2">
+        <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Cari menu..." maxlength="100">
+        <button type="submit" class="btn mm-btn-outline btn-sm px-3">Cari</button>
+        {% if q %}<a href="{{ url_for('admin.menus') }}" class="btn btn-outline-secondary btn-sm px-3">Reset</a>{% endif %}
+      </form>
+      <button type="button" class="btn mm-btn-primary btn-sm px-3" style="min-height: 38px;" data-bs-toggle="modal" data-bs-target="#menuFormModal">
+        <i class="bi bi-plus-lg"></i>Tambah Menu
+      </button>
+    </div>
+  </div>
 
+  {% if menu_list %}
+    <div class="table-responsive">
+      <table class="table mm-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Menu</th>
+            <th>Deskripsi</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in menu_list %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <img src="{{ url_for('static', filename='img/' ~ (m.image or 'nasi-lemak.webp')) }}" alt="{{ m.menu_name }}" class="admin-thumb rounded-2">
+                  <span class="fw-semibold small">{{ m.menu_name }}</span>
+                </div>
+              </td>
+              <td class="small text-secondary">{{ m.description }}</td>
+              <td class="text-end text-nowrap">
+                <a href="{{ url_for('admin.menus', edit=m.menu_id, q=q, p=pagination.halaman) }}" class="btn btn-sm admin-detail-btn" title="Ubah Menu"><i class="bi bi-pencil"></i></a>
+                <form method="post" action="{{ url_for('admin.menu_hapus', menu_id=m.menu_id) }}" class="d-inline" onsubmit="return confirm('Hapus menu ini?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Menu"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {{ render_pagination(pagination, 'admin.menus', 'menu', {'q': q}) }}
+  {% else %}
+    <div class="text-center py-4 text-secondary small">Belum ada menu yang sesuai pencarian.</div>
+  {% endif %}
+</section>
+
+<div class="modal fade" id="menuFormModal" tabindex="-1" aria-labelledby="menuFormModalLabel" aria-hidden="true" {% if menu_edit %}data-auto-open="true"{% endif %}>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
       <form method="post" action="{{ url_for('admin.menu_simpan') }}" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="menu_id" value="{{ menu_edit.menu_id if menu_edit else 0 }}">
-        <div class="mb-3">
-          <label for="menu_name" class="form-label small fw-semibold">Nama Menu</label>
-          <input type="text" id="menu_name" name="menu_name" class="form-control" maxlength="100" value="{{ menu_edit.menu_name if menu_edit else '' }}" required>
-        </div>
-        <div class="mb-3">
-          <label for="description" class="form-label small fw-semibold">Deskripsi</label>
-          <textarea id="description" name="description" rows="4" maxlength="5000" class="form-control" required>{{ menu_edit.description if menu_edit else '' }}</textarea>
-        </div>
-        <div class="mb-4">
-          <label for="image" class="form-label small fw-semibold">Gambar Menu (JPG, PNG, WEBP · maks. 2 MB)</label>
-          <input type="file" id="image" name="image" class="form-control" accept="image/png,image/jpeg,image/webp">
+
+        <div class="modal-header border-bottom-0 pb-0 px-4 pt-4">
+          <h5 class="modal-title fw-bold" id="menuFormModalLabel">{% if menu_edit %}Ubah Menu{% else %}Tambah Menu{% endif %}</h5>
           {% if menu_edit %}
-            <div class="form-text">Biarkan kosong jika tidak ingin mengganti gambar.</div>
+            <a href="{{ url_for('admin.menus', q=q, p=pagination.halaman) }}" class="btn-close" aria-label="Tutup"></a>
+          {% else %}
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
           {% endif %}
         </div>
-        <div class="d-flex gap-2">
-          <button type="submit" class="btn mm-btn-primary flex-grow-1">Simpan Menu</button>
+
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label for="menu_name" class="form-label small fw-semibold">Nama Menu</label>
+            <input type="text" id="menu_name" name="menu_name" class="form-control" maxlength="100" value="{{ menu_edit.menu_name if menu_edit else '' }}" required>
+          </div>
+          <div class="mb-3">
+            <label for="description" class="form-label small fw-semibold">Deskripsi</label>
+            <textarea id="description" name="description" rows="4" maxlength="5000" class="form-control" required>{{ menu_edit.description if menu_edit else '' }}</textarea>
+          </div>
+          <div class="mb-0">
+            <label for="image" class="form-label small fw-semibold">Gambar Menu (JPG, PNG, WEBP · maks. 2 MB)</label>
+            <input type="file" id="image" name="image" class="form-control" accept="image/png,image/jpeg,image/webp">
+            {% if menu_edit %}
+              <div class="form-text">Biarkan kosong jika tidak ingin mengganti gambar.</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="modal-footer border-top-0 px-4 pb-4">
           {% if menu_edit %}
-            <a href="{{ url_for('admin.menus') }}" class="btn btn-outline-secondary">Batal</a>
+            <a href="{{ url_for('admin.menus', q=q, p=pagination.halaman) }}" class="btn btn-light rounded-3 px-3">Batal</a>
+          {% else %}
+            <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
           {% endif %}
+          <button type="submit" class="btn mm-btn-primary px-4">Simpan Menu</button>
         </div>
       </form>
     </div>
   </div>
-
-  <div class="col-lg-8">
-    <section class="mm-card p-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <h2 class="h5 fw-bold mb-0">Daftar Menu</h2>
-        <form method="get" class="d-flex gap-2">
-          <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Cari menu..." maxlength="100">
-          <button type="submit" class="btn mm-btn-outline btn-sm px-3">Cari</button>
-          {% if q %}<a href="{{ url_for('admin.menus') }}" class="btn btn-outline-secondary btn-sm px-3">Reset</a>{% endif %}
-        </form>
-      </div>
-
-      {% if menu_list %}
-        <div class="table-responsive">
-          <table class="table mm-table align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Menu</th>
-                <th>Deskripsi</th>
-                <th class="text-end">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for m in menu_list %}
-                <tr>
-                  <td>
-                    <div class="d-flex align-items-center gap-2">
-                      <img src="{{ url_for('static', filename='img/' ~ (m.image or 'nasi-lemak.webp')) }}" alt="{{ m.menu_name }}" class="admin-thumb rounded-2">
-                      <span class="fw-semibold small">{{ m.menu_name }}</span>
-                    </div>
-                  </td>
-                  <td class="small text-secondary">{{ m.description }}</td>
-                  <td class="text-end text-nowrap">
-                    <a href="{{ url_for('admin.menus', edit=m.menu_id, q=q) }}#menu_name" class="btn btn-sm admin-detail-btn"><i class="bi bi-pencil"></i></a>
-                    <form method="post" action="{{ url_for('admin.menu_hapus', menu_id=m.menu_id) }}" class="d-inline" onsubmit="return confirm('Hapus menu ini?');">
-                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                      <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                    </form>
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 mt-2 border-top">
-          <span class="small text-secondary">Menampilkan {{ pagination.mulai }}–{{ pagination.selesai }} dari {{ pagination.total }} menu</span>
-          {% if pagination.total_halaman > 1 %}
-            <div class="d-flex gap-1">
-              {% for nomor in pagination.nomor %}
-                <a href="{{ url_for('admin.menus', q=q, p=nomor) }}" class="btn btn-sm {% if nomor == pagination.halaman %}btn-success text-white{% else %}btn-outline-secondary{% endif %}">{{ nomor }}</a>
-              {% endfor %}
-            </div>
-          {% endif %}
-        </div>
-      {% else %}
-        <div class="text-center py-4 text-secondary small">Belum ada menu yang sesuai pencarian.</div>
-      {% endif %}
-    </section>
-  </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('menuFormModal');
+    if (modalEl && modalEl.dataset.autoOpen === 'true') {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+  });
+</script>
 {% endblock %}

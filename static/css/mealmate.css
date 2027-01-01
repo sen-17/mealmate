@@ -21,7 +21,10 @@ html, body {
   color: var(--mm-ink);
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   line-height: 1.6;
-  overflow-x: hidden;
+}
+
+body {
+  overflow-x: clip;
 }
 
 .font-mono-num {
@@ -30,14 +33,33 @@ html, body {
 }
 
 .mm-navbar {
-  background: rgba(250, 248, 244, 0.96);
+  position: sticky;
+  top: 0;
+  z-index: 1046;
+  background-color: transparent;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(229, 224, 214, 0.45);
+}
+
+.mm-navbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--mm-border);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mm-navbar {
+    background-color: #FBF8F2;
+  }
 }
 
 .mm-brand-title {
   color: var(--mm-forest);
   font-weight: 800;
+  font-size: 1.35rem;
   letter-spacing: -0.02em;
   line-height: 1;
 }
@@ -45,9 +67,31 @@ html, body {
 .mm-nav-link {
   color: var(--mm-ink) !important;
   font-weight: 600;
-  font-size: 0.94rem;
-  padding: 0.45rem 0.75rem !important;
-  border-radius: 8px;
+  font-size: 0.96rem;
+  padding: 0.55rem 0.9rem !important;
+  border-radius: 10px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Floating toast notification matching PHP reference */
+.flash-toast {
+  position: fixed;
+  top: 96px;
+  right: 16px;
+  z-index: 1100;
+  width: min(420px, calc(100vw - 32px));
+  animation: flash-toast-in 0.25s ease-out;
+}
+
+@keyframes flash-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .mm-nav-link:hover, .mm-nav-link.active {
@@ -281,6 +325,109 @@ html, body {
 .mm-pill-forest {
   background: var(--mm-mint-soft);
   color: var(--mm-forest);
+}
+
+/* Status pills matching PHP reference */
+.mm-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mm-status-pill .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.mm-status-pending {
+  background-color: #FBF1DF;
+  color: #B47218;
+}
+
+.mm-status-active {
+  background-color: #E2F2E8;
+  color: #1A6B46;
+}
+
+.mm-status-completed {
+  background-color: #DFF0EC;
+  color: #13523C;
+}
+
+.mm-status-rejected,
+.mm-status-cancelled {
+  background-color: #FBE6E6;
+  color: #C53030;
+}
+
+.mm-status-unpaid {
+  background-color: #F6ECE3;
+  color: #A65E2E;
+}
+
+/* Slot badges with distinct colors per meal time */
+.mm-slot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mm-slot-pagi {
+  background: #FFF3CD;
+  color: #856404;
+}
+
+.mm-slot-siang {
+  background: #FFE5D9;
+  color: #D9480F;
+}
+
+.mm-slot-malam {
+  background: #E2E8F0;
+  color: #1E293B;
+}
+
+/* Quota pills matching PHP reference */
+.mm-quota-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.mm-quota-pill.is-available {
+  background-color: #EDF7F1;
+  border-color: #C5E4D1;
+  color: #0F4D3A;
+}
+
+.mm-quota-pill.is-low {
+  background-color: #FFF8E6;
+  border-color: #F4D58D;
+  color: #8A5A00;
+}
+
+.mm-quota-pill.is-full {
+  background-color: #FDF0F0;
+  border-color: #F3C2C2;
+  color: #A61B1B;
 }
 
 .mm-table th {

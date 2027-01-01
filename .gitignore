@@ -22,6 +22,7 @@ public/assets/img/img_*
 *.log
 
 static/uploads/demo-proof-*
+static/uploads/bukti_*
 /var/cache/
 /var/logs/
 

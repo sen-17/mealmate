@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Pesan {{ paket.package_name }} — MealMate{% endblock %}
+{% block title %}Pesan {{ paket.package_name }} - MealMate{% endblock %}
 
 {% block content %}
 <div class="mb-3">
@@ -29,26 +29,35 @@
           <select id="slot" name="slot" class="form-select" required>
             {% for s in ketersediaan_slot %}
               <option value="{{ s.slot }}" {% if not s.tersedia %}disabled{% endif %} {% if s.slot == slot_terpilih %}selected{% endif %}>
-                {{ s.label }} — {% if s.tersedia %}Sisa {{ s.sisa_terkecil }} porsi{% else %}Penuh (0 porsi){% endif %}
+                {{ s.label }} - {% if s.tersedia %}Sisa {{ s.sisa_terkecil }} porsi{% else %}Penuh (0 porsi){% endif %}
               </option>
             {% endfor %}
           </select>
         </div>
 
         <div class="mm-quota-meter mb-3">
-          <div class="small fw-bold text-uppercase text-secondary mb-2">
-            Sisa Kuota Terendah Sepanjang Paket (Mulai <span id="preview-start-label">{{ tanggal_terpilih_label }}</span>)
-          </div>
-          <div class="row g-2" id="slot-availability-cards">
+          <div class="small fw-bold text-uppercase text-secondary mb-2">Sisa Kuota</div>
+          <div class="d-flex flex-wrap gap-2" id="slot-availability-cards">
             {% for s in ketersediaan_slot %}
-              <div class="col-4">
-                <div class="p-2 rounded-3 border bg-white text-center">
-                  <div class="small fw-bold">{{ s.slot }}</div>
-                  <div class="small font-mono-num {% if s.tersedia %}text-success fw-semibold{% else %}text-danger fw-bold{% endif %}">
-                    {% if s.tersedia %}Sisa {{ s.sisa_terkecil }}/{{ s.maks_porsi }}{% else %}Penuh{% endif %}
-                  </div>
-                </div>
-              </div>
+              {% if not s.tersedia %}
+                {% set pill_cls = 'is-full' %}
+              {% elif s.sisa_terkecil <= 5 %}
+                {% set pill_cls = 'is-low' %}
+              {% else %}
+                {% set pill_cls = 'is-available' %}
+              {% endif %}
+              {% if s.slot == 'Pagi' %}
+                {% set slot_icon = 'bi-sunrise' %}
+              {% elif s.slot == 'Siang' %}
+                {% set slot_icon = 'bi-sun' %}
+              {% else %}
+                {% set slot_icon = 'bi-moon-stars' %}
+              {% endif %}
+              <span class="mm-quota-pill {{ pill_cls }}">
+                <i class="bi {{ slot_icon }}"></i>
+                <span>{{ s.slot }}:</span>
+                <strong class="font-mono-num">{% if s.tersedia %}Sisa {{ s.sisa_terkecil }}/{{ s.maks_porsi }}{% else %}Penuh{% endif %}</strong>
+              </span>
             {% endfor %}
           </div>
         </div>
@@ -71,25 +80,30 @@
   </div>
 
   <div class="col-lg-5">
-    <div class="mm-card p-4">
-      <div class="mm-eyebrow mb-1">Ringkasan Paket</div>
-      <h2 class="h4 fw-bold mb-2">{{ paket.package_name }}</h2>
-      <p class="small text-secondary mb-3">{{ paket.description }}</p>
+    <div class="mm-card overflow-hidden">
+      <div class="mm-menu-photo-wrap rounded-0">
+        <img src="{{ url_for('static', filename='img/' ~ (paket.image or 'nasi-lemak.webp')) }}" alt="{{ paket.package_name }}">
+      </div>
+      <div class="p-4">
+        <div class="mm-eyebrow mb-1">Ringkasan Paket</div>
+        <h2 class="h4 fw-bold mb-2">{{ paket.package_name }}</h2>
+        <p class="small text-secondary mb-3">{{ paket.description }}</p>
 
-      <dl class="row small mb-3">
-        <dt class="col-5 text-secondary">Durasi</dt>
-        <dd class="col-7 text-end fw-semibold">{{ paket.duration_days }} Hari</dd>
-        <dt class="col-5 text-secondary">Hari Berlaku</dt>
-        <dd class="col-7 text-end fw-semibold">{{ paket.applicable_days }}</dd>
-        <dt class="col-5 text-secondary">Perkiraan Selesai</dt>
-        <dd class="col-7 text-end fw-semibold font-mono-num" id="preview-end-date">
-          {% if ketersediaan_slot %}{{ ketersediaan_slot[0].tanggal_selesai|tgl_id }}{% else %}-{% endif %}
-        </dd>
-      </dl>
+        <dl class="row small mb-3">
+          <dt class="col-5 text-secondary">Durasi</dt>
+          <dd class="col-7 text-end fw-semibold">{{ paket.duration_days }} Hari</dd>
+          <dt class="col-5 text-secondary">Hari Berlaku</dt>
+          <dd class="col-7 text-end fw-semibold">{{ paket.applicable_days }}</dd>
+          <dt class="col-5 text-secondary">Perkiraan Selesai</dt>
+          <dd class="col-7 text-end fw-semibold font-mono-num" id="preview-end-date">
+            {% if ketersediaan_slot %}{{ ketersediaan_slot[0].tanggal_selesai|tgl_id }}{% else %}-{% endif %}
+          </dd>
+        </dl>
 
-      <div class="d-flex justify-content-between align-items-center pt-3 border-top">
-        <span class="fw-bold">Total Pembayaran</span>
-        <span class="fs-4 fw-bold font-mono-num" style="color: var(--mm-forest);">{{ paket.price|rupiah }}</span>
+        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+          <span class="fw-bold">Total Pembayaran</span>
+          <span class="fs-4 fw-bold font-mono-num" style="color: var(--mm-forest);">{{ paket.price|rupiah }}</span>
+        </div>
       </div>
     </div>
   </div>
@@ -103,8 +117,8 @@
     const selectSlot = document.getElementById("slot");
     const cardsEl = document.getElementById("slot-availability-cards");
     const endEl = document.getElementById("preview-end-date");
-    const startLabel = document.getElementById("preview-start-label");
     const apiUrl = "{{ url_for('customer.api_kuota', package_id=paket.package_id) }}";
+    const iconMap = { Pagi: "bi-sunrise", Siang: "bi-sun", Malam: "bi-moon-stars" };
 
     if (!inputTgl || !selectSlot) return;
 
@@ -116,7 +130,6 @@
         const data = await res.json();
         if (!data.ok) return;
 
-        startLabel.textContent = data.tanggal_label;
         if (data.slots.length > 0 && endEl) {
           endEl.textContent = data.slots[0].tanggal_selesai_label;
         }
@@ -126,20 +139,22 @@
           if (!info) return;
           opt.disabled = !info.tersedia;
           opt.textContent = info.tersedia
-            ? `${info.label} — Sisa ${info.sisa_terkecil} porsi`
-            : `${info.label} — Penuh (0 porsi)`;
+            ? `${info.label} - Sisa ${info.sisa_terkecil} porsi`
+            : `${info.label} - Penuh (0 porsi)`;
         });
 
-        cardsEl.innerHTML = data.slots.map((s) => `
-          <div class="col-4">
-            <div class="p-2 rounded-3 border bg-white text-center">
-              <div class="small fw-bold">${s.slot}</div>
-              <div class="small font-mono-num ${s.tersedia ? 'text-success fw-semibold' : 'text-danger fw-bold'}">
-                ${s.tersedia ? `Sisa ${s.sisa_terkecil}/${s.maks_porsi}` : 'Penuh'}
-              </div>
-            </div>
-          </div>
-        `).join("");
+        cardsEl.innerHTML = data.slots.map((s) => {
+          const cls = !s.tersedia ? "is-full" : (s.sisa_terkecil <= 5 ? "is-low" : "is-available");
+          const icon = iconMap[s.slot] || "bi-clock";
+          const teks = s.tersedia ? `Sisa ${s.sisa_terkecil}/${s.maks_porsi}` : "Penuh";
+          return `
+            <span class="mm-quota-pill ${cls}">
+              <i class="bi ${icon}"></i>
+              <span>${s.slot}:</span>
+              <strong class="font-mono-num">${teks}</strong>
+            </span>
+          `;
+        }).join("");
       } catch (err) {
       }
     });

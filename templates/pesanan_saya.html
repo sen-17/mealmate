@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Pesanan Saya — MealMate{% endblock %}
+{% from "_badges.html" import status_badge, slot_badge, render_pagination %}
+{% block title %}Pesanan Saya - MealMate{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
@@ -31,24 +32,14 @@
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
               <span class="font-mono-num fw-bold text-secondary small">#ORD-{{ '%04d'|format(p.order_id) }}</span>
-              {% if p.status == 'Aktif' %}
-                <span class="mm-pill bg-success-subtle text-success">{{ p.status }}</span>
-              {% elif p.status == 'Menunggu Verifikasi' %}
-                <span class="mm-pill bg-info-subtle text-info-emphasis">{{ p.status }}</span>
-              {% elif p.status == 'Belum Dibayar' %}
-                <span class="mm-pill bg-warning-subtle text-warning-emphasis">{{ p.status }}</span>
-              {% elif p.status == 'Selesai' %}
-                <span class="mm-pill bg-secondary-subtle text-secondary">{{ p.status }}</span>
-              {% else %}
-                <span class="mm-pill bg-danger-subtle text-danger">{{ p.status }}</span>
-              {% endif %}
+              {{ status_badge(p.status) }}
             </div>
             <h2 class="h5 fw-bold mb-1">
               <a href="{{ url_for('customer.order_detail', order_id=p.order_id) }}" class="text-decoration-none text-reset">{{ p.package_name }}</a>
             </h2>
-            <div class="small text-secondary">
-              Slot <strong>{{ p.slot }}</strong> ·
-              <span class="font-mono-num">{{ p.start_date|tgl_id }} – {{ p.end_date|tgl_id }}</span>
+            <div class="d-flex flex-wrap align-items-center gap-2 small text-secondary">
+              {{ slot_badge(p.slot) }}
+              <span class="font-mono-num">{{ p.start_date|tgl_id }} - {{ p.end_date|tgl_id }}</span>
             </div>
             <div class="small text-secondary mt-1">{{ p.delivery_address }}</div>
             {% if p.status == 'Ditolak' and p.rejection_reason %}
@@ -81,26 +72,7 @@
     {% endfor %}
   </div>
 
-  {% if pagination.total_halaman > 1 %}
-    <nav class="mm-pagination mt-4" aria-label="Navigasi halaman pesanan">
-      <ul class="pagination justify-content-center mb-0">
-        <li class="page-item {% if not pagination.ada_sebelum %}disabled{% endif %}">
-          <a class="page-link" href="{{ url_for('customer.pesanan_saya', q=q, p=pagination.halaman - 1) }}">&laquo;</a>
-        </li>
-        {% for nomor in pagination.nomor %}
-          <li class="page-item {% if nomor == pagination.halaman %}active{% endif %}">
-            <a class="page-link" href="{{ url_for('customer.pesanan_saya', q=q, p=nomor) }}">{{ nomor }}</a>
-          </li>
-        {% endfor %}
-        <li class="page-item {% if not pagination.ada_sesudah %}disabled{% endif %}">
-          <a class="page-link" href="{{ url_for('customer.pesanan_saya', q=q, p=pagination.halaman + 1) }}">&raquo;</a>
-        </li>
-      </ul>
-      <div class="small text-secondary text-center mt-2">
-        Menampilkan {{ pagination.mulai }}–{{ pagination.selesai }} dari {{ pagination.total }} pesanan
-      </div>
-    </nav>
-  {% endif %}
+  {{ render_pagination(pagination, 'customer.pesanan_saya', 'pesanan', {'q': q}) }}
 {% else %}
   <div class="mm-card p-5 text-center">
     <i class="bi bi-bag-x fs-1 text-secondary"></i>
