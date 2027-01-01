@@ -148,7 +148,6 @@ html, body {
 .mm-quota-meter {
   background: var(--mm-surface);
   border: 1px solid var(--mm-border);
-  border-left: 4px solid var(--mm-forest);
   border-radius: 14px;
   padding: 1.1rem 1.25rem;
   box-shadow: 0 4px 16px rgba(20, 83, 60, 0.04);
@@ -255,6 +254,7 @@ html, body {
 }
 
 .mm-menu-photo-wrap {
+  position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: 15px 15px 0 0;
@@ -320,10 +320,92 @@ html, body {
 }
 
 .mm-footer {
-  border-top: 1px solid var(--mm-border);
-  background: #F4F1EA;
-  color: var(--mm-muted);
-  font-size: 0.88rem;
+  background: #0B3D2E;
+  color: #FFFFFF;
+  padding: 2rem 0 1.1rem;
+  font-size: 0.9rem;
+}
+
+.mm-footer * {
+  color: #FFFFFF;
+}
+
+.mm-footer-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2rem;
+  padding-bottom: 1.75rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.mm-footer-brand {
+  text-align: center;
+}
+
+.mm-footer-logo {
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
+  margin-bottom: 0.4rem;
+}
+
+.mm-footer-slogan {
+  margin: 0;
+  font-family: "Kaushan Script", "Brush Script MT", cursive;
+  font-size: 1.05rem;
+}
+
+.mm-footer-col h5 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.85rem;
+}
+
+.mm-footer-col p {
+  margin: 0 0 0.45rem;
+}
+
+.mm-footer-col a {
+  color: #FFFFFF;
+  text-decoration: none;
+  opacity: 0.9;
+}
+
+.mm-footer-col a:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.mm-footer-social {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  font-size: 1.5rem;
+}
+
+.mm-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.mm-footer-slogan-sm {
+  font-family: "Kaushan Script", "Brush Script MT", cursive;
+}
+
+@media (max-width: 767.98px) {
+  .mm-footer-top {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

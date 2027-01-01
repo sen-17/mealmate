@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Menu Harian — MealMate{% endblock %}
+
+{% block content %}
+{% macro slot_badge_class(slot) -%}
+  {%- if slot == 'Pagi' -%}mm-slot-pagi
+  {%- elif slot == 'Siang' -%}mm-slot-siang
+  {%- else -%}mm-slot-malam
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro slot_icon(slot) -%}
+  {%- if slot == 'Pagi' -%}bi-sunrise
+  {%- elif slot == 'Siang' -%}bi-sun
+  {%- else -%}bi-moon-stars
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro render_menu_cards(items, empty_text) %}
+  {% if items %}
+    <div class="row g-4">
+      {% for item in items %}
+        <div class="col-md-4">
+          <article class="mm-card mm-menu-card h-100 d-flex flex-column">
+            <div class="mm-menu-photo-wrap">
+              <img src="{{ url_for('static', filename='img/' ~ (item.image or 'nasi-lemak.webp')) }}" alt="{{ item.menu_name }}" loading="lazy">
+              <span class="mm-slot-badge {{ slot_badge_class(item.slot) }}">
+                <i class="bi {{ slot_icon(item.slot) }}"></i> {{ item.slot }}
+              </span>
+            </div>
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <h3 class="h5 fw-bold mb-2">{{ item.menu_name }}</h3>
+              <p class="small text-secondary mb-0 flex-grow-1">{{ item.description }}</p>
+            </div>
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="mm-card p-4 text-center">
+      <i class="bi bi-calendar-x fs-2 text-secondary"></i>
+      <p class="fw-semibold mt-2 mb-1">{{ empty_text }}</p>
+      <p class="small text-secondary mb-0">Silakan lihat jadwal hari lain pada daftar mingguan.</p>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+<section id="daily-menus-section" class="mb-5">
+  <div class="mm-menu-toolbar mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <h2 id="menu-panel-title" class="mm-section-title mb-1">Menu Hari Ini</h2>
+        <p id="menu-panel-subtitle" class="small text-secondary mb-0">Menu yang tersedia untuk hari ini</p>
+      </div>
+      <span id="menu-panel-date" class="mm-date-pill">
+        <i class="bi bi-calendar-week me-1"></i>{{ hari_ini_label }}
+      </span>
+    </div>
+
+    <div class="mm-menu-mode-wrap mb-3">
+      <div class="mm-menu-mode-toggle" role="group" aria-label="Mode tampilan menu">
+        <button type="button" class="mm-menu-mode-btn active" id="btn-mode-daily" aria-pressed="true">
+          <i class="bi bi-calendar-day me-1"></i>Menu Hari Ini
+        </button>
+        <button type="button" class="mm-menu-mode-btn" id="btn-mode-weekly" aria-pressed="false">
+          <i class="bi bi-calendar-week me-1"></i>Menu Minggu Ini
+        </button>
+      </div>
+    </div>
+
+    <div id="weekly-selector" class="mm-weekly-selector" hidden>
+      <div class="d-none d-md-flex flex-wrap justify-content-center gap-2">
+        {% for hari in weekly_menus %}
+          <button type="button" class="btn mm-day-pill {% if hari.adalah_hari_ini %}active{% endif %}" data-weekly-day="{{ hari.nama_hari }}">
+            {{ hari.nama_hari }}
+          </button>
+        {% endfor %}
+      </div>
+      <div class="d-md-none">
+        <label for="weekly-day-select" class="form-label small fw-semibold">Pilih hari</label>
+        <select id="weekly-day-select" class="form-select">
+          {% for hari in weekly_menus %}
+            <option value="{{ hari.nama_hari }}" {% if hari.adalah_hari_ini %}selected{% endif %}>
+              {{ hari.nama_hari }} · {{ hari.tanggal_label }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div id="daily-panel" class="mm-menu-panel" data-date-label="{{ hari_ini_label }}">
+    {{ render_menu_cards(daily_menus, 'Belum ada menu terjadwal untuk hari ini.') }}
+  </div>
+
+  <div id="weekly-panel" class="mm-menu-panel" hidden>
+    {% for hari in weekly_menus %}
+      <div class="mm-weekly-day-panel" data-day-panel="{{ hari.nama_hari }}" data-date-label="{{ hari.tanggal_label }}" {% if not hari.adalah_hari_ini %}hidden{% endif %}>
+        {{ render_menu_cards(hari.menus, 'Belum ada jadwal menu.') }}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="mb-5" aria-label="Sisa porsi pengantaran terdekat">
+  {% include "_quota_meter.html" %}
+</section>
+
+<section id="daftar-paket">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 pb-2 border-bottom">
+    <div>
+      <div class="mm-eyebrow">Pilihan Langganan</div>
+      <h2 class="mm-section-title mb-0">Paket Katering MealMate</h2>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <span class="small text-secondary d-none d-md-inline">Kuota otomatis divalidasi sepanjang durasi paket</span>
+      <div class="mm-package-nav d-none" data-package-nav>
+        <button type="button" class="mm-package-nav-btn" data-package-prev aria-label="Paket sebelumnya">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <button type="button" class="mm-package-nav-btn" data-package-next aria-label="Paket berikutnya">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {% if paket_list %}
+    <div class="mm-package-track" data-package-track>
+      {% for paket in paket_list %}
+        {% include "_package_card.html" %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="mm-card p-4 text-center">
+      <p class="fw-semibold mb-1">Belum ada paket langganan.</p>
+      <p class="small text-secondary mb-0">Jalankan <code>python seed.py</code> untuk mengisi data awal.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/package-slider.js') }}"></script>
+{% endblock %}

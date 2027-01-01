@@ -7,11 +7,13 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/mealmate.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/customer.css') }}">
+  {% block extra_css %}{% endblock %}
 </head>
 <body class="d-flex flex-column">
   <nav class="navbar navbar-expand-lg mm-navbar sticky-top py-2">
     <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2 me-4" href="{{ url_for('beranda') }}">
+      <a class="navbar-brand d-flex align-items-center gap-2 me-4" href="{{ url_for('customer.beranda') }}">
         <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo MealMate" width="38" height="38" class="rounded-circle">
         <span class="mm-brand-title fs-5">MealMate</span>
       </a>
@@ -24,20 +26,30 @@
         <div class="mm-nav-panel d-lg-flex align-items-lg-center flex-lg-grow-1">
           <ul class="navbar-nav me-lg-auto mb-0 gap-1">
             <li class="nav-item">
-              <a class="nav-link mm-nav-link {% if request.endpoint == 'beranda' %}active{% endif %}" href="{{ url_for('beranda') }}">
-                Beranda &amp; Paket
+              <a class="nav-link mm-nav-link {% if request.endpoint == 'customer.beranda' %}active{% endif %}" href="{{ url_for('customer.beranda') }}">
+                Beranda
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link mm-nav-link {% if request.endpoint == 'customer.menu' %}active{% endif %}" href="{{ url_for('customer.menu') }}">
+                Menu
               </a>
             </li>
             {% if session.get('user_id') %}
               <li class="nav-item">
-                <a class="nav-link mm-nav-link {% if request.endpoint == 'pesanan_saya' %}active{% endif %}" href="{{ url_for('pesanan_saya') }}">
+                <a class="nav-link mm-nav-link {% if request.endpoint == 'customer.pesanan_saya' %}active{% endif %}" href="{{ url_for('customer.pesanan_saya') }}">
                   Pesanan Saya
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link mm-nav-link {% if request.endpoint in ('customer.profile', 'customer.ubah_password') %}active{% endif %}" href="{{ url_for('customer.profile') }}">
+                  Profil
                 </a>
               </li>
             {% endif %}
             {% if session.get('role') == 'admin' %}
               <li class="nav-item">
-                <a class="nav-link mm-nav-link {% if request.endpoint == 'admin_panel' %}active{% endif %}" href="{{ url_for('admin_panel') }}">
+                <a class="nav-link mm-nav-link {% if request.blueprint == 'admin' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">
                   <i class="bi bi-sliders me-1"></i>Panel Admin
                 </a>
               </li>
@@ -47,14 +59,15 @@
           <div class="mm-nav-actions d-flex align-items-center gap-2">
             {% if session.get('user_id') %}
               <span class="small text-secondary me-1 d-none d-lg-inline">Halo, <strong class="text-dark">{{ session.get('user_name') }}</strong></span>
-              <form method="post" action="{{ url_for('logout') }}" class="m-0 flex-fill flex-lg-grow-0">
+              <form method="post" action="{{ url_for('auth.logout') }}" class="m-0 flex-fill flex-lg-grow-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn mm-btn-outline btn-sm px-3 w-100">
                   <i class="bi bi-box-arrow-right d-lg-none"></i>Keluar
                 </button>
               </form>
             {% else %}
-              <a href="{{ url_for('login') }}" class="btn mm-btn-outline px-3 flex-fill flex-lg-grow-0">Masuk</a>
-              <a href="{{ url_for('register') }}" class="btn mm-btn-primary px-3 flex-fill flex-lg-grow-0" style="min-height: 40px;">Daftar</a>
+              <a href="{{ url_for('auth.login') }}" class="btn mm-btn-outline px-3 flex-fill flex-lg-grow-0">Masuk</a>
+              <a href="{{ url_for('auth.register') }}" class="btn mm-btn-primary px-3 flex-fill flex-lg-grow-0" style="min-height: 40px;">Daftar</a>
             {% endif %}
           </div>
         </div>
@@ -62,8 +75,8 @@
     </div>
   </nav>
 
-  <main class="flex-grow-1 py-4 py-md-5">
-    <div class="container">
+  <main class="{% block main_class %}flex-grow-1 py-4 py-md-5{% endblock %}">
+    <div class="{% block container_class %}container{% endblock %}">
       {% with pesan_list = get_flashed_messages(with_categories=true) %}
         {% if pesan_list %}
           <div class="mb-4">
@@ -81,9 +94,49 @@
     </div>
   </main>
 
-  <footer class="mm-footer py-4 mt-auto">
-    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
-      <div><strong>MealMate</strong> · Aplikasi Pengelolaan Catering Harian</div>
+  <footer class="mm-footer mt-auto">
+    <div class="container">
+      <div class="mm-footer-top">
+        <div class="mm-footer-brand">
+          <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo MealMate" class="mm-footer-logo" loading="lazy">
+          <p class="mm-footer-slogan">Makan Enak, Hidup Lebih Mudah</p>
+        </div>
+
+        <div class="mm-footer-col">
+          <h5>Menu</h5>
+          <p><a href="{{ url_for('customer.menu') }}">Menu Hari Ini</a></p>
+          <p><a href="{{ url_for('customer.menu', mode='weekly') }}">Menu Mingguan</a></p>
+          <p><a href="{{ url_for('customer.menu') }}#daftar-paket">Paket Langganan</a></p>
+        </div>
+
+        <div class="mm-footer-col">
+          <h5>Akun</h5>
+          {% if session.get('user_id') %}
+            <p><a href="{{ url_for('customer.pesanan_saya') }}">Pesanan Saya</a></p>
+            <p><a href="{{ url_for('customer.profile') }}">Profil</a></p>
+          {% else %}
+            <p><a href="{{ url_for('auth.login') }}">Masuk</a></p>
+            <p><a href="{{ url_for('auth.register') }}">Daftar</a></p>
+          {% endif %}
+        </div>
+
+        <div class="mm-footer-col">
+          <h5>Ikuti Kami</h5>
+          <div class="mm-footer-social">
+            <i class="bi bi-instagram" aria-hidden="true"></i>
+            <i class="bi bi-facebook" aria-hidden="true"></i>
+            <i class="bi bi-youtube" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="mm-footer-bottom">
+        <div><i class="bi bi-c-circle"></i> {{ current_year }} MealMate. Semua hak dilindungi.</div>
+        <div class="mm-footer-slogan-sm d-flex align-items-center gap-2">
+          <i class="bi bi-leaf"></i>
+          <span>Makan Sehat, Hidup Lebih Semangat</span>
+        </div>
+      </div>
     </div>
   </footer>
 

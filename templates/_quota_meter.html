@@ -1,0 +1,30 @@
+<div class="mm-quota-meter">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <div class="small fw-bold text-uppercase text-secondary">Kuota Pengantaran Terdekat</div>
+      <div class="fw-bold font-mono-num">
+        {{ ringkasan_kuota.tanggal_label }}
+        {% if not ringkasan_kuota.adalah_besok %}
+          <span class="badge text-bg-warning ms-1">H+1 Penuh</span>
+        {% endif %}
+      </div>
+    </div>
+    <a href="#daftar-paket" class="btn mm-btn-accent px-3" style="min-height: 38px;">Lihat Paket</a>
+  </div>
+
+  <div class="row g-3">
+    {% for s in ringkasan_kuota.slots %}
+      <div class="col-4">
+        <div class="d-flex justify-content-between align-items-baseline small mb-1 gap-1">
+          <span class="fw-bold">{{ s.slot }}</span>
+          <span class="font-mono-num {% if not s.tersedia %}text-danger fw-bold{% else %}text-success fw-semibold{% endif %}">
+            {% if s.tersedia %}{{ s.sisa }}/{{ s.maks }}{% else %}Penuh{% endif %}
+          </span>
+        </div>
+        <div class="mm-quota-track">
+          <div class="mm-quota-fill {% if not s.tersedia %}is-full{% endif %}" style="width: {{ s.persen }}%;"></div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>

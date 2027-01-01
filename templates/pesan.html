@@ -3,7 +3,7 @@
 
 {% block content %}
 <div class="mb-3">
-  <a href="{{ url_for('beranda') }}" class="text-decoration-none small fw-semibold text-secondary">
+  <a href="{{ url_for('customer.menu') }}#daftar-paket" class="text-decoration-none small fw-semibold text-secondary">
     <i class="bi bi-arrow-left me-1"></i>Kembali ke Daftar Paket
   </a>
 </div>
@@ -15,6 +15,7 @@
       <h1 class="h3 fw-bold mb-3">Detail Pengantaran Langganan</h1>
 
       <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
           <label for="start_date" class="form-label fw-semibold">Tanggal Mulai Langganan</label>
           <input type="date" id="start_date" name="start_date" class="form-control" min="{{ min_date }}" value="{{ tanggal_terpilih }}" required>
@@ -27,7 +28,7 @@
           <label for="slot" class="form-label fw-semibold">Slot Waktu Pengantaran</label>
           <select id="slot" name="slot" class="form-select" required>
             {% for s in ketersediaan_slot %}
-              <option value="{{ s.slot }}" {% if not s.tersedia %}disabled{% endif %}>
+              <option value="{{ s.slot }}" {% if not s.tersedia %}disabled{% endif %} {% if s.slot == slot_terpilih %}selected{% endif %}>
                 {{ s.label }} — {% if s.tersedia %}Sisa {{ s.sisa_terkecil }} porsi{% else %}Penuh (0 porsi){% endif %}
               </option>
             {% endfor %}
@@ -54,12 +55,12 @@
 
         <div class="mb-3">
           <label for="delivery_address" class="form-label fw-semibold">Alamat Pengantaran Lengkap</label>
-          <textarea id="delivery_address" name="delivery_address" rows="3" class="form-control" placeholder="Contoh: Jl. Ahmad Yani No. 14, Batam Center (dekat gerbang utama)" required></textarea>
+          <textarea id="delivery_address" name="delivery_address" rows="3" maxlength="500" class="form-control" placeholder="Contoh: Jl. Ahmad Yani No. 14, Batam Center (dekat gerbang utama)" required>{{ alamat }}</textarea>
         </div>
 
         <div class="mb-4">
           <label for="notes" class="form-label fw-semibold">Catatan Tambahan (Opsional)</label>
-          <input type="text" id="notes" name="notes" class="form-control" maxlength="255" placeholder="Contoh: Tidak pakai sambal, titip di resepsionis">
+          <input type="text" id="notes" name="notes" class="form-control" maxlength="500" value="{{ catatan }}" placeholder="Contoh: Tidak pakai sambal, titip di resepsionis">
         </div>
 
         <button type="submit" class="btn mm-btn-accent w-100">
@@ -82,7 +83,7 @@
         <dd class="col-7 text-end fw-semibold">{{ paket.applicable_days }}</dd>
         <dt class="col-5 text-secondary">Perkiraan Selesai</dt>
         <dd class="col-7 text-end fw-semibold font-mono-num" id="preview-end-date">
-          {{ ketersediaan_slot[0].tanggal_selesai|tgl_id }}
+          {% if ketersediaan_slot %}{{ ketersediaan_slot[0].tanggal_selesai|tgl_id }}{% else %}-{% endif %}
         </dd>
       </dl>
 
@@ -103,7 +104,7 @@
     const cardsEl = document.getElementById("slot-availability-cards");
     const endEl = document.getElementById("preview-end-date");
     const startLabel = document.getElementById("preview-start-label");
-    const apiUrl = "{{ url_for('api_kuota', package_id=paket.package_id) }}";
+    const apiUrl = "{{ url_for('customer.api_kuota', package_id=paket.package_id) }}";
 
     if (!inputTgl || !selectSlot) return;
 

@@ -7,10 +7,21 @@
     <div class="mm-eyebrow">Riwayat Langganan</div>
     <h1 class="mm-section-title mb-0">Pesanan Saya</h1>
   </div>
-  <a href="{{ url_for('beranda') }}#daftar-paket" class="btn mm-btn-primary px-3" style="min-height: 40px;">
+  <a href="{{ url_for('customer.menu') }}#daftar-paket" class="btn mm-btn-primary px-3" style="min-height: 40px;">
     <i class="bi bi-plus-lg"></i>Pesan Paket Baru
   </a>
 </div>
+
+<form method="get" class="mm-search-form mb-4">
+  <div class="input-group">
+    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-secondary"></i></span>
+    <input type="search" name="q" value="{{ q }}" class="form-control border-start-0" placeholder="Cari kode pesanan atau nama paket..." maxlength="100">
+    <button type="submit" class="btn mm-btn-outline px-4">Cari</button>
+    {% if q %}
+      <a href="{{ url_for('customer.pesanan_saya') }}" class="btn btn-outline-secondary px-3">Reset</a>
+    {% endif %}
+  </div>
+</form>
 
 {% if daftar_pesanan %}
   <div class="d-flex flex-column gap-3">
@@ -32,7 +43,9 @@
                 <span class="mm-pill bg-danger-subtle text-danger">{{ p.status }}</span>
               {% endif %}
             </div>
-            <h2 class="h5 fw-bold mb-1">{{ p.package_name }}</h2>
+            <h2 class="h5 fw-bold mb-1">
+              <a href="{{ url_for('customer.order_detail', order_id=p.order_id) }}" class="text-decoration-none text-reset">{{ p.package_name }}</a>
+            </h2>
             <div class="small text-secondary">
               Slot <strong>{{ p.slot }}</strong> ·
               <span class="font-mono-num">{{ p.start_date|tgl_id }} – {{ p.end_date|tgl_id }}</span>
@@ -49,15 +62,17 @@
               <div class="fs-5 fw-bold font-mono-num" style="color: var(--mm-forest);">{{ p.total_price|rupiah }}</div>
             </div>
             <div class="d-flex flex-wrap gap-2">
+              <a href="{{ url_for('customer.order_detail', order_id=p.order_id) }}" class="btn mm-btn-outline btn-sm px-3 py-2">Detail</a>
               {% if p.status == 'Belum Dibayar' %}
-                <a href="{{ url_for('bayar_pesanan', order_id=p.order_id) }}" class="btn mm-btn-accent px-3" style="min-height: 38px;">Bayar</a>
-                <form method="post" action="{{ url_for('batalkan_pesanan', order_id=p.order_id) }}" onsubmit="return confirm('Batalkan pesanan ini?');">
+                <a href="{{ url_for('customer.bayar_pesanan', order_id=p.order_id) }}" class="btn mm-btn-accent px-3" style="min-height: 38px;">Bayar</a>
+                <form method="post" action="{{ url_for('customer.batalkan_pesanan', order_id=p.order_id) }}" onsubmit="return confirm('Batalkan pesanan ini?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="btn btn-outline-danger btn-sm px-3 py-2">Batalkan</button>
                 </form>
               {% elif p.status == 'Ditolak' %}
-                <a href="{{ url_for('bayar_pesanan', order_id=p.order_id) }}" class="btn btn-outline-warning btn-sm px-3 py-2">Unggah Ulang</a>
+                <a href="{{ url_for('customer.bayar_pesanan', order_id=p.order_id) }}" class="btn btn-outline-warning btn-sm px-3 py-2">Unggah Ulang</a>
               {% elif p.payment_proof %}
-                <a href="{{ url_for('static', filename='uploads/' ~ p.payment_proof) }}" target="_blank" class="btn mm-btn-outline btn-sm px-3">Lihat Bukti</a>
+                <a href="{{ url_for('static', filename='uploads/' ~ p.payment_proof) }}" target="_blank" class="btn mm-btn-outline btn-sm px-3 py-2">Lihat Bukti</a>
               {% endif %}
             </div>
           </div>
@@ -65,12 +80,35 @@
       </div>
     {% endfor %}
   </div>
+
+  {% if pagination.total_halaman > 1 %}
+    <nav class="mm-pagination mt-4" aria-label="Navigasi halaman pesanan">
+      <ul class="pagination justify-content-center mb-0">
+        <li class="page-item {% if not pagination.ada_sebelum %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('customer.pesanan_saya', q=q, p=pagination.halaman - 1) }}">&laquo;</a>
+        </li>
+        {% for nomor in pagination.nomor %}
+          <li class="page-item {% if nomor == pagination.halaman %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('customer.pesanan_saya', q=q, p=nomor) }}">{{ nomor }}</a>
+          </li>
+        {% endfor %}
+        <li class="page-item {% if not pagination.ada_sesudah %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('customer.pesanan_saya', q=q, p=pagination.halaman + 1) }}">&raquo;</a>
+        </li>
+      </ul>
+      <div class="small text-secondary text-center mt-2">
+        Menampilkan {{ pagination.mulai }}–{{ pagination.selesai }} dari {{ pagination.total }} pesanan
+      </div>
+    </nav>
+  {% endif %}
 {% else %}
   <div class="mm-card p-5 text-center">
     <i class="bi bi-bag-x fs-1 text-secondary"></i>
-    <h2 class="h5 fw-bold mt-3 mb-1">Belum ada pesanan langganan</h2>
-    <p class="small text-secondary mb-3">Pilih paket katering harian untuk mulai berlangganan.</p>
-    <a href="{{ url_for('beranda') }}#daftar-paket" class="btn mm-btn-primary px-4">Lihat Paket Langganan</a>
+    <h2 class="h5 fw-bold mt-3 mb-1">{% if q %}Pesanan tidak ditemukan{% else %}Belum ada pesanan langganan{% endif %}</h2>
+    <p class="small text-secondary mb-3">
+      {% if q %}Coba kata kunci lain atau reset pencarian.{% else %}Pilih paket katering harian untuk mulai berlangganan.{% endif %}
+    </p>
+    <a href="{{ url_for('customer.menu') }}#daftar-paket" class="btn mm-btn-primary px-4">Lihat Paket Langganan</a>
   </div>
 {% endif %}
 {% endblock %}

@@ -9,28 +9,34 @@
       <h1 class="h3 fw-bold mb-3">Buat Akun MealMate</h1>
 
       <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
           <label for="name" class="form-label fw-semibold">Nama Lengkap</label>
-          <input type="text" id="name" name="name" class="form-control" placeholder="Contoh: Nadia Putri" required>
+          <input type="text" id="name" name="name" class="form-control" maxlength="100" placeholder="Contoh: Nadia Putri" value="{{ form.name }}" required autocomplete="name">
         </div>
         <div class="mb-3">
           <label for="email" class="form-label fw-semibold">Email</label>
-          <input type="email" id="email" name="email" class="form-control" placeholder="nama@email.com" required>
+          <input type="email" id="email" name="email" class="form-control" maxlength="120" placeholder="nama@email.com" value="{{ form.email }}" required autocomplete="email">
+        </div>
+        <div class="mb-3">
+          <label for="phone_number" class="form-label fw-semibold">Nomor Telepon</label>
+          <input type="tel" id="phone_number" name="phone_number" class="form-control" maxlength="20" placeholder="Contoh: 081234567890" value="{{ form.phone_number }}" required autocomplete="tel">
+          <div class="form-text">Gunakan 9 - 15 digit angka (boleh diawali +62).</div>
         </div>
         <div class="mb-3">
           <label for="password" class="form-label fw-semibold">Kata Sandi</label>
-          <input type="password" id="password" name="password" class="form-control" placeholder="Minimal 6 karakter" minlength="6" required>
+          <input type="password" id="password" name="password" class="form-control" placeholder="Minimal 8 karakter" minlength="8" required autocomplete="new-password">
         </div>
         <div class="mb-4">
           <label for="confirm_password" class="form-label fw-semibold">Konfirmasi Kata Sandi</label>
-          <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Ulangi kata sandi" minlength="6" required>
+          <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Ulangi kata sandi" minlength="8" required autocomplete="new-password">
         </div>
         <button type="submit" class="btn mm-btn-primary w-100 mb-3">Daftar Sekarang</button>
       </form>
 
       <div class="text-center small text-secondary">
         Sudah punya akun?
-        <a href="{{ url_for('login') }}" class="fw-semibold text-decoration-none" style="color: var(--mm-forest);">Masuk di sini</a>
+        <a href="{{ url_for('auth.login') }}" class="fw-semibold text-decoration-none" style="color: var(--mm-forest);">Masuk di sini</a>
       </div>
     </div>
   </div>

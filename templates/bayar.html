@@ -3,8 +3,8 @@
 
 {% block content %}
 <div class="mb-3">
-  <a href="{{ url_for('pesanan_saya') }}" class="text-decoration-none small fw-semibold text-secondary">
-    <i class="bi bi-arrow-left me-1"></i>Ke Pesanan Saya
+  <a href="{{ url_for('customer.order_detail', order_id=pesanan.order_id) }}" class="text-decoration-none small fw-semibold text-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Kembali ke Detail Pesanan
   </a>
 </div>
 
@@ -17,6 +17,9 @@
       <div class="p-3 rounded-3 mb-3" style="background: var(--mm-mint-soft);">
         <div class="small text-secondary">Total yang harus ditransfer</div>
         <div class="fs-3 fw-bold font-mono-num" style="color: var(--mm-forest);">{{ pesanan.total_price|rupiah }}</div>
+        {% if deadline_label %}
+          <div class="small text-danger fw-semibold mt-1"><i class="bi bi-clock me-1"></i>Batas Pembayaran: {{ deadline_label }}</div>
+        {% endif %}
       </div>
 
       <h2 class="h6 fw-bold mb-2">Rekening Tujuan Transfer</h2>
@@ -55,6 +58,7 @@
 
       {% if bisa_unggah %}
         <form method="post" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="mb-3">
             <label for="payment_proof" class="form-label fw-semibold">Pilih File Bukti Transfer (JPG / PNG, maks. 2 MB)</label>
             <input type="file" id="payment_proof" name="payment_proof" class="form-control" accept="image/png,image/jpeg" required>
@@ -65,8 +69,8 @@
         </form>
       {% else %}
         <div class="alert alert-secondary mb-0">
-          {% if pesan_kuota_habis %}
-            <strong>Unggah ulang ditutup:</strong> {{ pesan_kuota_habis }}
+          {% if alasan_tidak %}
+            <strong>Unggah bukti dibatasi:</strong> {{ alasan_tidak }}
           {% else %}
             Status pesanan saat ini adalah <strong>{{ pesanan.status }}</strong>.
           {% endif %}

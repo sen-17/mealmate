@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Detail Pesanan #ORD-{{ '%04d'|format(pesanan.order_id) }} — MealMate{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('customer.pesanan_saya') }}" class="text-decoration-none small fw-semibold text-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Kembali ke Pesanan Saya
+  </a>
+</div>
+
+<div class="mm-card p-4 p-md-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+      <div class="mm-eyebrow mb-1">Detail Pesanan</div>
+      <h1 class="h3 fw-bold mb-1">#ORD-{{ '%04d'|format(pesanan.order_id) }}</h1>
+      <div class="small text-secondary">Dibuat {{ pesanan.created_at|tgl_id }}</div>
+    </div>
+    {% if pesanan.status == 'Aktif' %}
+      <span class="mm-pill bg-success-subtle text-success fs-6 px-3 py-2">{{ pesanan.status }}</span>
+    {% elif pesanan.status == 'Menunggu Verifikasi' %}
+      <span class="mm-pill bg-info-subtle text-info-emphasis fs-6 px-3 py-2">{{ pesanan.status }}</span>
+    {% elif pesanan.status == 'Belum Dibayar' %}
+      <span class="mm-pill bg-warning-subtle text-warning-emphasis fs-6 px-3 py-2">{{ pesanan.status }}</span>
+    {% elif pesanan.status == 'Selesai' %}
+      <span class="mm-pill bg-secondary-subtle text-secondary fs-6 px-3 py-2">{{ pesanan.status }}</span>
+    {% else %}
+      <span class="mm-pill bg-danger-subtle text-danger fs-6 px-3 py-2">{{ pesanan.status }}</span>
+    {% endif %}
+  </div>
+
+  {% if pesanan.status == 'Belum Dibayar' and deadline_label %}
+    <div class="alert alert-warning small d-flex align-items-center gap-2">
+      <i class="bi bi-clock"></i>
+      <div>Selesaikan pembayaran dan unggah bukti transfer sebelum <strong>{{ deadline_label }}</strong> agar pesanan tidak dibatalkan otomatis.</div>
+    </div>
+  {% elif pesanan.status == 'Menunggu Verifikasi' %}
+    <div class="alert alert-info small d-flex align-items-center gap-2">
+      <i class="bi bi-hourglass-split"></i>
+      <div>Bukti pembayaran sedang diperiksa oleh Admin MealMate.</div>
+    </div>
+  {% elif pesanan.status == 'Ditolak' %}
+    <div class="alert alert-danger small">
+      <div class="fw-semibold mb-1">Bukti pembayaran ditolak.</div>
+      {% if pesanan.rejection_reason %}
+        <div>Alasan: {{ pesanan.rejection_reason }}</div>
+      {% endif %}
+      <div class="mt-1">Anda dapat mengunggah ulang bukti pembayaran sebelum tanggal mulai langganan.</div>
+    </div>
+  {% elif pesanan.status == 'Dibatalkan' %}
+    <div class="alert alert-secondary small">Pesanan ini telah dibatalkan.</div>
+  {% elif pesanan.status == 'Selesai' %}
+    <div class="alert alert-success small">Pesanan telah selesai. Terima kasih telah berlangganan MealMate!</div>
+  {% endif %}
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <h2 class="h6 fw-bold text-uppercase text-secondary mb-2">Paket &amp; Jadwal</h2>
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <img src="{{ url_for('static', filename='img/' ~ (pesanan.package_image or 'nasi-lemak.webp')) }}" alt="{{ pesanan.package_name }}" class="rounded-3" style="width: 84px; height: 84px; object-fit: cover;">
+        <div>
+          <div class="fw-bold">{{ pesanan.package_name }}</div>
+          <div class="small text-secondary">{{ pesanan.package_description }}</div>
+        </div>
+      </div>
+      <dl class="row small mb-0">
+        <dt class="col-5 text-secondary">Durasi Paket</dt>
+        <dd class="col-7 text-end fw-semibold">{{ pesanan.duration_days }} Hari</dd>
+        <dt class="col-5 text-secondary">Hari Berlaku</dt>
+        <dd class="col-7 text-end fw-semibold">{{ pesanan.applicable_days }}</dd>
+        <dt class="col-5 text-secondary">Slot Pengantaran</dt>
+        <dd class="col-7 text-end fw-semibold">{{ pesanan.slot }} — {{ slot_labels[pesanan.slot] }}</dd>
+        <dt class="col-5 text-secondary">Tanggal Mulai</dt>
+        <dd class="col-7 text-end font-mono-num">{{ pesanan.start_date|tgl_id }}</dd>
+        <dt class="col-5 text-secondary">Tanggal Selesai</dt>
+        <dd class="col-7 text-end font-mono-num">{{ pesanan.end_date|tgl_id }}</dd>
+      </dl>
+    </div>
+
+    <div class="col-lg-6">
+      <h2 class="h6 fw-bold text-uppercase text-secondary mb-2">Pengantaran</h2>
+      <div class="small text-secondary mb-1">Alamat</div>
+      <p class="mb-2">{{ pesanan.delivery_address }}</p>
+      {% if pesanan.notes %}
+        <div class="small text-secondary mb-1">Catatan</div>
+        <p class="small mb-2">{{ pesanan.notes }}</p>
+      {% endif %}
+      {% if pesanan.payment_proof %}
+        <div class="small text-secondary mb-1">Bukti Pembayaran</div>
+        <a href="{{ url_for('static', filename='uploads/' ~ pesanan.payment_proof) }}" target="_blank" class="btn mm-btn-outline btn-sm">
+          <i class="bi bi-image me-1"></i>Lihat Bukti Transfer
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="p-3 rounded-3 mb-4" style="background: var(--mm-mint-soft);">
+    <div class="d-flex justify-content-between align-items-center">
+      <span class="fw-bold">Total Pembayaran</span>
+      <span class="fs-4 fw-bold font-mono-num" style="color: var(--mm-forest);">{{ pesanan.total_price|rupiah }}</span>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2">
+    {% if pesanan.status == 'Belum Dibayar' %}
+      <a href="{{ url_for('customer.bayar_pesanan', order_id=pesanan.order_id) }}" class="btn mm-btn-accent px-4">
+        <i class="bi bi-upload me-1"></i>Lanjutkan Pembayaran
+      </a>
+      <form method="post" action="{{ url_for('customer.batalkan_pesanan', order_id=pesanan.order_id) }}" onsubmit="return confirm('Batalkan pesanan ini?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-danger px-4"><i class="bi bi-x-circle me-1"></i>Batalkan Pesanan</button>
+      </form>
+    {% elif pesanan.status == 'Ditolak' %}
+      <a href="{{ url_for('customer.bayar_pesanan', order_id=pesanan.order_id) }}" class="btn mm-btn-primary px-4">
+        <i class="bi bi-upload me-1"></i>Unggah Ulang Bukti Bayar
+      </a>
+    {% endif %}
+    <a href="{{ url_for('customer.pesan_paket', package_id=pesanan.package_id) }}" class="btn mm-btn-outline px-4">
+      <i class="bi bi-arrow-repeat me-1"></i>Pesan Ulang Paket
+    </a>
+  </div>
+</div>
+{% endblock %}
