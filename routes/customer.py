@@ -551,6 +551,7 @@ def ubah_password():
     baru = request.form.get("new_password", "")
     konfirmasi = request.form.get("confirm_password", "")
 
+    berhasil = False
     if not lama:
         flash("Kata sandi lama wajib diisi.", "danger")
     elif not check_password_hash(user["password_hash"], lama):
@@ -571,5 +572,8 @@ def ubah_password():
             (generate_password_hash(baru), session["user_id"]),
         )
         flash("Kata sandi berhasil diubah.", "success")
+        berhasil = True
 
-    return redirect(url_for("customer.profile"))
+    if berhasil:
+        return redirect(url_for("customer.profile"))
+    return redirect(url_for("customer.profile", password=1))

@@ -233,3 +233,8 @@
     flex-basis: min(78vw, 260px);
   }
 }
+.mm-label-hint {
+  font-size: 0.82rem;
+  line-height: 1;
+  cursor: help;
+}

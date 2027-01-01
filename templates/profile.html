@@ -1,20 +1,21 @@
 {% extends "base.html" %}
 {% block title %}Profil Saya - MealMate{% endblock %}
 
+{% block main_class %}flex-grow-1 py-3 py-md-4{% endblock %}
+
 {% block content %}
-<div class="mb-4">
-  <div class="mm-eyebrow">Akun Pelanggan</div>
+<div class="mb-3">
   <h1 class="mm-section-title mb-0">Profil Saya</h1>
 </div>
 
 {% set inisial = (user.name or 'U').split()[:2] | map('first') | join('') | upper %}
 
-<div class="row g-4">
+<div class="row g-3">
   <div class="col-lg-4">
-    <div class="mm-card p-4 h-100">
-      <div class="mm-avatar mx-auto mb-3">{{ inisial }}</div>
+    <div class="mm-card p-4 h-100 d-flex flex-column">
+      <div class="mm-avatar mx-auto mb-2">{{ inisial }}</div>
       <h2 class="h5 fw-bold text-center mb-1">{{ user.name }}</h2>
-      <div class="small text-secondary text-center mb-3">{{ user.email }}</div>
+      <div class="small text-secondary text-center mb-3 text-break">{{ user.email }}</div>
       <hr>
       <ul class="list-unstyled small mb-0 d-flex flex-column gap-3">
         <li>
@@ -30,73 +31,116 @@
           <div class="fw-semibold font-mono-num">{{ user.phone_number or '-' }}</div>
         </li>
         <li>
-          <div class="text-secondary">Alamat Pengantaran</div>
+          <div class="text-secondary">Alamat</div>
           <div class="fw-semibold">{{ user.address or 'Belum diisi' }}</div>
         </li>
-        <li>
-          <div class="text-secondary">Peran Akun</div>
-          <div class="fw-semibold text-capitalize">{{ user.role }}</div>
-        </li>
       </ul>
+      <div class="mt-auto pt-3">
+        <button type="button" class="btn mm-btn-outline w-100" data-bs-toggle="modal" data-bs-target="#passwordModal">
+          <i class="bi bi-shield-lock"></i>Ubah Kata Sandi
+        </button>
+      </div>
     </div>
   </div>
 
   <div class="col-lg-8">
-    <div class="mm-card p-4 mb-4">
+    <div class="mm-card p-4 h-100 d-flex flex-column">
       <h2 class="h5 fw-bold mb-1">Edit Data Diri</h2>
-      <p class="small text-secondary mb-4">Perbarui informasi pribadi Anda agar tetap sesuai.</p>
+      <p class="small text-secondary mb-3">Perbarui informasi pribadi Anda agar tetap sesuai.</p>
 
-      <form method="post" action="{{ url_for('customer.profile') }}">
+      <form method="post" action="{{ url_for('customer.profile') }}" class="d-flex flex-column flex-grow-1">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="mb-3">
-          <label for="name" class="form-label fw-semibold">Nama Lengkap</label>
-          <input type="text" id="name" name="name" class="form-control" maxlength="100" value="{{ form.name }}" required autocomplete="name">
-        </div>
-        <div class="mb-3">
-          <label for="email" class="form-label fw-semibold">Email</label>
-          <input type="email" id="email" name="email" class="form-control" maxlength="120" value="{{ form.email }}" required autocomplete="email">
-          <div class="form-text">Mengubah email akan mengakhiri sesi Anda dan mengharuskan login ulang.</div>
-        </div>
-        <div class="mb-3">
-          <label for="phone_number" class="form-label fw-semibold">Nomor Telepon</label>
-          <input type="tel" id="phone_number" name="phone_number" class="form-control" maxlength="20" value="{{ form.phone_number }}" required autocomplete="tel">
-          <div class="form-text">Gunakan 9 - 15 digit angka (boleh diawali +62).</div>
-        </div>
-        <div class="mb-3">
-          <label for="address" class="form-label fw-semibold">Alamat Pengantaran <span class="text-secondary fw-normal">(opsional)</span></label>
-          <textarea id="address" name="address" rows="3" maxlength="255" class="form-control">{{ form.address }}</textarea>
-        </div>
-        <div class="mb-4">
-          <label for="current_password" class="form-label fw-semibold">Kata Sandi Saat Ini <span class="text-secondary fw-normal">(wajib jika mengubah email)</span></label>
-          <input type="password" id="current_password" name="current_password" class="form-control" autocomplete="current-password">
-        </div>
-        <button type="submit" class="btn mm-btn-primary px-4"><i class="bi bi-floppy me-1"></i>Simpan Perubahan</button>
-      </form>
-    </div>
-
-    <div class="mm-card p-4">
-      <h2 class="h5 fw-bold mb-1">Ubah Kata Sandi</h2>
-      <p class="small text-secondary mb-4">Gunakan minimal 8 karakter dan pastikan berbeda dari kata sandi lama.</p>
-
-      <form method="post" action="{{ url_for('customer.ubah_password') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="mb-3">
-          <label for="old_password" class="form-label fw-semibold">Kata Sandi Lama</label>
-          <input type="password" id="old_password" name="old_password" class="form-control" required autocomplete="current-password">
-        </div>
-        <div class="row g-3 mb-4">
+        <div class="row g-3">
           <div class="col-md-6">
-            <label for="new_password" class="form-label fw-semibold">Kata Sandi Baru</label>
-            <input type="password" id="new_password" name="new_password" class="form-control" minlength="8" maxlength="72" required autocomplete="new-password">
+            <label for="name" class="form-label small fw-semibold mb-1">Nama Lengkap</label>
+            <input type="text" id="name" name="name" class="form-control" maxlength="100" value="{{ form.name }}" required autocomplete="name">
           </div>
           <div class="col-md-6">
-            <label for="confirm_password" class="form-label fw-semibold">Konfirmasi Kata Sandi Baru</label>
-            <input type="password" id="confirm_password" name="confirm_password" class="form-control" minlength="8" maxlength="72" required autocomplete="new-password">
+            <div class="d-flex align-items-center gap-1 mb-1">
+              <label for="phone_number" class="form-label small fw-semibold mb-0">Nomor Telepon</label>
+              <span class="text-secondary mm-label-hint" data-bs-toggle="tooltip" data-bs-title="Gunakan 9 - 15 digit angka, boleh diawali +62." tabindex="0" aria-label="Gunakan 9 - 15 digit angka, boleh diawali +62."><i class="bi bi-info-circle"></i></span>
+            </div>
+            <input type="tel" id="phone_number" name="phone_number" class="form-control" maxlength="20" value="{{ form.phone_number }}" required autocomplete="tel">
+          </div>
+          <div class="col-12">
+            <div class="d-flex align-items-center gap-1 mb-1">
+              <label for="email" class="form-label small fw-semibold mb-0">Email</label>
+              <span class="text-secondary mm-label-hint" data-bs-toggle="tooltip" data-bs-title="Mengubah email akan mengakhiri sesi Anda dan mengharuskan login ulang." tabindex="0" aria-label="Mengubah email akan mengakhiri sesi Anda dan mengharuskan login ulang."><i class="bi bi-info-circle"></i></span>
+            </div>
+            <input type="email" id="email" name="email" class="form-control" maxlength="120" value="{{ form.email }}" required autocomplete="email">
+          </div>
+          <div class="col-12">
+            <div class="d-flex align-items-center gap-1 mb-1">
+              <label for="address" class="form-label small fw-semibold mb-0">Alamat</label>
+              <span class="text-secondary mm-label-hint" data-bs-toggle="tooltip" data-bs-title="Opsional, maksimal 255 karakter." tabindex="0" aria-label="Opsional, maksimal 255 karakter."><i class="bi bi-info-circle"></i></span>
+            </div>
+            <textarea id="address" name="address" rows="2" maxlength="255" class="form-control">{{ form.address }}</textarea>
+          </div>
+          <div class="col-12">
+            <div class="d-flex align-items-center gap-1 mb-1">
+              <label for="current_password" class="form-label small fw-semibold mb-0">Kata Sandi Saat Ini</label>
+              <span class="text-secondary mm-label-hint" data-bs-toggle="tooltip" data-bs-title="Wajib diisi jika Anda mengubah email." tabindex="0" aria-label="Wajib diisi jika Anda mengubah email."><i class="bi bi-info-circle"></i></span>
+            </div>
+            <input type="password" id="current_password" name="current_password" class="form-control" autocomplete="current-password">
           </div>
         </div>
-        <button type="submit" class="btn mm-btn-outline px-4"><i class="bi bi-shield-lock me-1"></i>Ubah Kata Sandi</button>
+        <div class="mt-auto pt-3">
+          <button type="submit" class="btn mm-btn-primary w-100"><i class="bi bi-floppy"></i>Simpan Perubahan</button>
+        </div>
       </form>
     </div>
   </div>
 </div>
+
+<div class="modal fade" id="passwordModal" tabindex="-1" aria-labelledby="passwordModalLabel" aria-hidden="true" {% if request.args.get('password') == '1' %}data-auto-open="true"{% endif %}>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
+      <form method="post" action="{{ url_for('customer.ubah_password') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="modal-header border-bottom-0 pb-0 px-4 pt-4">
+          <h5 class="modal-title fw-bold" id="passwordModalLabel">Ubah Kata Sandi</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+
+        <div class="modal-body px-4 py-3">
+          <p class="small text-secondary mb-3">Gunakan minimal 8 karakter dan pastikan berbeda dari kata sandi lama.</p>
+          <div class="mb-3">
+            <label for="old_password" class="form-label fw-semibold">Kata Sandi Lama</label>
+            <input type="password" id="old_password" name="old_password" class="form-control" required autocomplete="current-password">
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="new_password" class="form-label fw-semibold">Kata Sandi Baru</label>
+              <input type="password" id="new_password" name="new_password" class="form-control" minlength="8" maxlength="72" required autocomplete="new-password">
+            </div>
+            <div class="col-md-6">
+              <label for="confirm_password" class="form-label fw-semibold">Konfirmasi Kata Sandi Baru</label>
+              <input type="password" id="confirm_password" name="confirm_password" class="form-control" minlength="8" maxlength="72" required autocomplete="new-password">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top-0 px-4 pb-4">
+          <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn mm-btn-primary px-4"><i class="bi bi-shield-lock"></i>Ubah Kata Sandi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('passwordModal');
+    if (modalEl && modalEl.dataset.autoOpen === 'true') {
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+      new bootstrap.Tooltip(el);
+    });
+  });
+</script>
 {% endblock %}
