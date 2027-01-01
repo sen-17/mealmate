@@ -2,7 +2,7 @@
 
 # MealMate (Flask)
 
-Versi sederhana aplikasi pemesanan katering harian berbasis paket langganan menggunakan Python Flask dan MySQL.
+Aplikasi pemesanan katering harian berbasis paket langganan menggunakan Python Flask dan MySQL, dengan fitur inti lengkap untuk pelanggan dan admin.
 
 ![Python](https://img.shields.io/badge/Python-3-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=flat-square&logo=flask&logoColor=white)
@@ -13,19 +13,21 @@ Versi sederhana aplikasi pemesanan katering harian berbasis paket langganan meng
 ## Fitur
 
 ### Pelanggan
-- Melihat menu hari ini (`Pagi`, `Siang`, `Malam`), daftar paket langganan, dan ringkasan ketersediaan kuota slot terdekat pada halaman beranda (`/`).
-- Registrasi (`/register`), login (`/login`), dan logout (`/logout`) dengan password ter-hash (`werkzeug.security`).
-- Memilih paket, tanggal mulai (minimal H+1), slot, alamat, dan catatan pesanan (`/pesan/<package_id>`), termasuk cek sisa kuota per tanggal lewat `/api/kuota/<package_id>`.
-- Mengunggah bukti transfer (JPG/PNG, maks. 2 MB) untuk pesanan `Belum Dibayar`, atau mengunggah ulang untuk pesanan `Ditolak` selama kuota masih tersedia (`/bayar/<order_id>`).
-- Melihat riwayat pesanan (`/pesanan-saya`) dan membatalkan pesanan berstatus `Belum Dibayar` (`/batal/<order_id>`).
+- **Beranda** (`/`): menu hari ini (`Pagi`, `Siang`, `Malam`), daftar paket langganan, dan ringkasan ketersediaan kuota slot terdekat.
+- **Menu Harian** (`/menu`): jadwal menu hari ini dan mingguan (Senin–Minggu) beserta daftar paket.
+- **Akun**: registrasi dengan nama, email, nomor telepon (`/register`), login (`/login`), logout (`/logout`, POST + CSRF).
+- **Pemesanan** (`/pesan/<package_id>`): pilih tanggal mulai (minimal H+1), slot, alamat, catatan; cek kuota real-time via `/api/kuota/<package_id>`.
+- **Pembayaran** (`/bayar/<order_id>`): unggah bukti transfer JPG/PNG (maks. 2 MB) untuk pesanan `Belum Dibayar`, atau unggah ulang untuk `Ditolak` selama kuota tersedia dan tanggal mulai belum lewat. Dilengkapi batas waktu pembayaran.
+- **Pesanan Saya** (`/pesanan-saya`): riwayat dengan pencarian (kode pesanan/nama paket) dan pagination; detail pesanan di `/pesanan/<order_id>`; pembatalan pesanan `Belum Dibayar` via `POST /pesanan/<order_id>/batal`.
+- **Profil** (`/profil`): ubah nama, email (wajib konfirmasi kata sandi dan memaksa logout), nomor telepon, alamat; ubah kata sandi di `/profil/password`.
 
 ### Admin (`/admin`)
-- Melihat ringkasan metrik (total pesanan, menunggu verifikasi, aktif, dan total pendapatan yang hanya menghitung status `Aktif` dan `Selesai`).
-- Memfilter daftar pesanan berdasarkan status dan slot waktu.
-- Memverifikasi bukti pembayaran: menyetujui (`Aktif`), menolak dengan alasan (`Ditolak`), atau menandai selesai (`Selesai`).
-- Mengatur batas kapasitas kuota per slot (`Pagi`, `Siang`, `Malam`, rentang `1`–`10000`).
-- Menambahkan menu baru (gambar JPG/PNG/WEBP opsional) beserta jadwal harian opsional.
-- Menambahkan paket langganan baru.
+- **Dashboard**: ringkasan metrik (total pesanan, perlu verifikasi, aktif, total pendapatan `Aktif` + `Selesai`), daftar pesanan menunggu verifikasi, dan pesanan terbaru.
+- **Pesanan** (`/admin/pesanan`): pencarian dan filter status/slot dengan pagination; detail di `/admin/pesanan/<order_id>`.
+- **Verifikasi pembayaran**: terima (`Aktif`), tolak dengan alasan wajib (`Ditolak`, maks. 255 karakter), atau tandai selesai (`Aktif` → `Selesai`).
+- **Master Menu** (`/admin/menu`): tambah/ubah/hapus menu (gambar JPG/PNG/WEBP opsional), pencarian, pagination; proteksi hapus jika menu terkait pesanan aktif.
+- **Master Paket** (`/admin/paket`): tambah/ubah/hapus paket langganan (validasi harga, durasi, hari berlaku, nama unik), pencarian, pagination; proteksi hapus jika paket dipakai pesanan aktif.
+- **Jadwal & Kuota** (`/admin/jadwal`): atur jadwal menu 14 hari ke depan (tambah/ubah/hapus), pengaturan batas kapasitas kuota per slot (`1`–`10000`, POST `/admin/kuota`).
 
 ## Teknologi
 
@@ -36,7 +38,7 @@ Versi sederhana aplikasi pemesanan katering harian berbasis paket langganan meng
 ## Prasyarat & Instalasi
 
 1. **Siapkan database & tabel MySQL**
-   Skrip ini membuat database `mealmate_flask`, user `mealmate` (dengan password placeholder `ganti_password`), serta seluruh tabelnya:
+   Skrip ini membuat database `mealmate_flask`, user `mealmate`, serta seluruh tabelnya:
    ```bash
    # Linux / macOS
    sudo mysql < schema.sql
@@ -44,7 +46,7 @@ Versi sederhana aplikasi pemesanan katering harian berbasis paket langganan meng
    # Windows (CMD/PowerShell, atau import schema.sql lewat phpMyAdmin di XAMPP/Laragon)
    mysql -u root -p < schema.sql
    ```
-   *(Ganti `'ganti_password'` di `schema.sql` dan samakan dengan `DB_PASSWORD` di `.env`.)*
+   *(Samakan password user `mealmate` dengan `DB_PASSWORD` di `.env`.)*
 
 2. **Siapkan file environment**
    ```bash
@@ -53,9 +55,6 @@ Versi sederhana aplikasi pemesanan katering harian berbasis paket langganan meng
 
    # Windows (CMD)
    copy .env.example .env
-
-   # Windows (PowerShell)
-   Copy-Item .env.example .env
    ```
    Sesuaikan nilainya di `.env`:
    ```env
@@ -65,6 +64,7 @@ Versi sederhana aplikasi pemesanan katering harian berbasis paket langganan meng
    DB_NAME=mealmate_flask
    DB_USER=mealmate
    DB_PASSWORD=<password-mysql-anda>
+   FLASK_DEBUG=0
    ```
 
 3. **Pasang dependensi Python**
@@ -74,45 +74,60 @@ Versi sederhana aplikasi pemesanan katering harian berbasis paket langganan meng
    source .venv/bin/activate
    pip install -r requirements.txt
 
-   # Windows (CMD)
-   python -m venv .venv
-   .venv\Scripts\activate
-   pip install -r requirements.txt
-
    # Windows (PowerShell)
    python -m venv .venv
    .venv\Scripts\Activate.ps1
    pip install -r requirements.txt
    ```
 
-4. **Isi data awal & jalankan server lokal**
+4. **Migrasi (khusus database lama), isi data & jalankan server**
    ```bash
-   python seed.py
+   python migrate.py
+
+   # Isi data demo lengkap (akun, 21 menu, 4 paket, jadwal 14 hari, 7 pesanan)
+   python seed.py --demo
+
+   # atau kosongkan semua tabel lalu isi ulang data demo
+   python seed.py --reset --demo
+
    python app.py
    ```
    Buka `http://127.0.0.1:5000/` di browser (halaman admin di `/admin`).
 
-## Akun Demo (`seed.py`)
+   **Opsi `seed.py`:**
+   | Perintah | Efek |
+   | :--- | :--- |
+   | `python seed.py` | Menyiapkan kuota default saja; data demo dilewati. |
+   | `python seed.py --demo` | Mengisi data demo secara idempotent (aman dijalankan berulang). |
+   | `python seed.py --reset` | Mengosongkan seluruh tabel aplikasi (data demo tidak diisi). |
+   | `python seed.py --reset --demo` | Reset total lalu isi ulang data demo. |
 
-Akun berikut dibuat secara idempotent oleh `seed.py`. Password demo dapat dilihat pada `seed.py`.
+## Akun Demo (`seed.py --demo`)
 
 | Peran | Email | Password |
 | :--- | :--- | :--- |
-| Admin | `admin@mealmate.local` | `<lihat seed.py>` |
-| Pelanggan | `nadia@mealmate.local` | `<lihat seed.py>` |
+| Admin | `admin@mealmate.local` | `admin123` |
+| Pelanggan | `nadia@mealmate.local` | `pelanggan123` |
+| Pelanggan | `budi@mealmate.local` | `pelanggan123` |
+| Pelanggan | `dewi@mealmate.local` | `pelanggan123` |
 
 ## Struktur Folder
 
 ```text
 .
-├── app.py            # Logika kuota slot, helper auth, dan seluruh route Flask
-├── db.py             # Pemuat .env dan helper koneksi/query MySQL (PyMySQL)
-├── seed.py           # Data awal demo (akun, menu, paket, jadwal 7 hari, 1 pesanan aktif)
-├── schema.sql        # Skema database mealmate_flask (6 tabel)
-├── requirements.txt  # Dependensi Python (Flask, PyMySQL)
-├── .env.example      # Contoh konfigurasi environment
-├── templates/        # Template HTML Jinja2
-└── static/           # Aset CSS, JS, font, gambar menu, dan unggahan bukti bayar
+├── app.py              # App factory Flask (filter, CSRF, auto-sync, error handler, blueprint)
+├── db.py               # Pemuat .env dan helper koneksi/query MySQL (timezone +07:00)
+├── kuota.py            # Logika kuota, tanggal, deadline pembayaran, sinkronisasi status
+├── validasi.py         # Validasi form/upload gambar, helper pagination
+├── keamanan.py         # CSRF token, decorator login/admin, redirect aman
+├── migrate.py          # Migrasi kolom idempoten (users.phone_number, users.address, packages.image)
+├── routes/             # Blueprint: auth.py, customer.py, admin.py
+├── seed.py             # Seed data: --demo (21 menu, 4 paket, jadwal 14 hari, 7 pesanan), --reset
+├── schema.sql          # Skema database mealmate_flask (6 tabel)
+├── requirements.txt    # Dependensi Python (Flask, PyMySQL)
+├── .env.example        # Contoh konfigurasi environment
+├── templates/          # Template HTML Jinja2 (customer + admin/)
+└── static/             # Aset CSS, JS, font, gambar menu, dan unggahan bukti bayar
 ```
 
 ## Ringkasan Basis Data
@@ -128,17 +143,22 @@ erDiagram
     users {
         int user_id PK
         string email UK
+        string phone_number
+        text address
         enum role
     }
     menus {
         int menu_id PK
         string menu_name
+        text description
+        string image
     }
     packages {
         int package_id PK
         int price
         int duration_days
         enum applicable_days
+        string image
     }
     daily_menus {
         int daily_menu_id PK
@@ -160,6 +180,7 @@ erDiagram
         enum slot
         enum status
         string payment_proof
+        string rejection_reason
     }
 ```
 
@@ -176,26 +197,28 @@ stateDiagram-v2
     Ditolak : Ditolak
 
     Belum_Dibayar --> Menunggu_Verifikasi : Unggah bukti bayar
-    Belum_Dibayar --> Dibatalkan : Dibatalkan pelanggan
+    Belum_Dibayar --> Dibatalkan : Dibatalkan pelanggan / otomatis (lewat batas)
     Menunggu_Verifikasi --> Aktif : Admin approve
-    Menunggu_Verifikasi --> Ditolak : Admin reject
+    Menunggu_Verifikasi --> Ditolak : Admin reject (alasan wajib)
     Ditolak --> Menunggu_Verifikasi : Unggah ulang (jika kuota cukup)
-    Aktif --> Selesai : Admin tandai selesai
+    Aktif --> Selesai : Admin tandai selesai / otomatis setelah end_date
 ```
 
 ## Aturan Bisnis Penting
 
 - **Kuota per slot:** Default `50` porsi (`Pagi`, `Siang`, `Malam`), dapat diubah admin (`1`–`10000`) pada tabel `slot_quotas`. Pesanan berstatus `Belum Dibayar`, `Menunggu Verifikasi`, dan `Aktif` mengunci kuota dengan penguncian transaksi (`SELECT ... FOR UPDATE`).
 - **Batas pesanan belum dibayar:** Maksimal **3 pesanan** `Belum Dibayar` per pelanggan (`MAKS_BELUM_DIBAYAR`).
-- **Tanggal mulai:** Minimal H+1 dari hari pemesanan; paket `Senin-Jumat` hanya bisa dimulai pada hari kerja.
-- **Pendapatan admin:** `total_pendapatan` pada `/admin` hanya menjumlahkan pesanan berstatus `Aktif` dan `Selesai`.
-- **Upload bukti bayar:** Format `.jpg`, `.jpeg`, `.png`, batas ukuran aplikasi `2 MB` (`MAX_CONTENT_LENGTH`).
+- **Tanggal mulai:** Minimal H+1 (zona waktu WIB / `Asia/Jakarta`); paket `Senin-Jumat` hanya bisa dimulai pada hari kerja.
+- **Batas waktu pembayaran:** `min(created_at + 24 jam, start_date 00:00 − 1 detik)`. Pesanan `Belum Dibayar` yang melewati batas atau sudah mencapai tanggal mulai dibatalkan otomatis saat halaman pelanggan/admin diakses.
+- **Sinkronisasi otomatis:** Pesanan `Aktif` dengan `end_date < hari ini` otomatis menjadi `Selesai`.
+- **Proteksi hapus:** Menu/paket/jadwal yang terkait pesanan berstatus `Menunggu Verifikasi` atau `Aktif` tidak dapat dihapus.
+- **CSRF:** Seluruh form `POST`/`PUT`/`PATCH`/`DELETE` wajib menyertakan token `csrf_token` (disimpan di session) dan divalidasi sebelum request diproses.
+- **Upload gambar:** Bukti bayar JPG/PNG; gambar menu/paket JPG/PNG/WEBP; divalidasi dari magic bytes (bukan ekstensi), maks. `2 MB`.
+- **Validasi akun:** Kata sandi minimal 8 karakter (maks. 72 saat ganti password), nomor telepon 9–15 digit, email unik case-insensitive.
 
-## Keterbatasan Versi Sederhana
+## Keterbatasan Versi Ini
 
-- Belum ada proteksi CSRF pada form `POST`.
-- Belum ada fitur reset kata sandi via email, ubah profil, atau ulasan menu.
-- Belum ada pembatalan otomatis untuk pesanan lewat 24 jam, penyelesaian otomatis setelah `end_date`, maupun pembatalan pesanan `Aktif` oleh admin.
-- Belum ada fitur edit/hapus menu, paket, atau pelanggan, serta belum ada ekspor CSV/XLSX.
-- Daftar rekening bank (`REKENING_BANK`) ditulis langsung di `app.py`, bukan di database.
-- `app.py` dijalankan dengan `debug=True` (khusus pengembangan lokal).
+- Belum ada fitur reset kata sandi via email, ulasan menu, halaman About/FAQ, atau verifikasi email.
+- Belum ada laporan/ekspor CSV/XLSX, CRUD pelanggan, atau pengelolaan rekening bank (daftar rekening ditulis langsung di `routes/customer.py`).
+- Tidak ada fitur pengantaran (deliveries) terpisah.
+- `app.py` dijalankan dengan `FLASK_DEBUG=1` hanya untuk pengembangan lokal (default mati).
