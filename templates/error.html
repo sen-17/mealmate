@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ kode }} {{ judul }} — MealMate{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-md-4">
+  <div class="col-md-8 col-lg-6">
+    <div class="mm-card p-4 p-md-5 text-center">
+      <div class="display-4 fw-bold font-mono-num mb-2" style="color: var(--mm-accent);">{{ kode }}</div>
+      <h1 class="h4 fw-bold mb-2">{{ judul }}</h1>
+      <p class="text-secondary mb-4">{{ pesan }}</p>
+      <a href="{{ url_for('customer.beranda') }}" class="btn mm-btn-primary px-4">
+        <i class="bi bi-house-door me-1"></i>Kembali ke Beranda
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
