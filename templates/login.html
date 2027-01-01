@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Masuk — MealMate{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <div class="mm-card p-4 p-md-5">
+      <div class="mm-eyebrow mb-1">Akses Akun</div>
+      <h1 class="h3 fw-bold mb-3">Masuk ke MealMate</h1>
+
+      <form method="post">
+        <div class="mb-3">
+          <label for="email" class="form-label fw-semibold">Email</label>
+          <input type="email" id="email" name="email" class="form-control" placeholder="nama@email.com" required>
+        </div>
+        <div class="mb-4">
+          <label for="password" class="form-label fw-semibold">Kata Sandi</label>
+          <input type="password" id="password" name="password" class="form-control" placeholder="Masukkan kata sandi" required>
+        </div>
+        <button type="submit" class="btn mm-btn-primary w-100 mb-3">Masuk</button>
+      </form>
+
+      <div class="text-center small text-secondary">
+        Belum punya akun?
+        <a href="{{ url_for('register') }}" class="fw-semibold text-decoration-none" style="color: var(--mm-forest);">Daftar di sini</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

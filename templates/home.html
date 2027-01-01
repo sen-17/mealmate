@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}MealMate — Katering Harian Berkuota{% endblock %}
+
+{% block content %}
+<section class="row align-items-center g-4 g-lg-5 mb-5">
+  <div class="col-lg-7">
+    <div class="mm-eyebrow mb-2">Katering Harian Terjadwal · Batam</div>
+    <h1 class="mm-hero-title mb-3">Langganan makan rumahan dengan batas kuota porsi yang terkendali.</h1>
+    <p class="text-secondary mb-4" style="max-width: 58ch;">
+      Pesan paket langganan sesuai jadwal kuliah atau kerja Anda. Setiap slot pengantaran Pagi, Siang, dan Malam dijaga kapasitas porsinya agar dapur tidak kelebihan pesanan.
+    </p>
+
+    <div class="mm-quota-meter">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <div class="small fw-bold text-uppercase text-secondary">Kuota Pengantaran Terdekat</div>
+          <div class="fw-bold font-mono-num">
+            {{ ringkasan_kuota.tanggal_label }}
+            {% if not ringkasan_kuota.adalah_besok %}
+              <span class="badge text-bg-warning ms-1">H+1 Penuh</span>
+            {% endif %}
+          </div>
+        </div>
+        <a href="#daftar-paket" class="btn mm-btn-accent px-3" style="min-height: 38px;">Lihat Paket</a>
+      </div>
+
+      <div class="row g-3">
+        {% for s in ringkasan_kuota.slots %}
+          <div class="col-4">
+            <div class="d-flex justify-content-between align-items-baseline small mb-1 gap-1">
+              <span class="fw-bold">{{ s.slot }}</span>
+              <span class="font-mono-num {% if not s.tersedia %}text-danger fw-bold{% else %}text-success fw-semibold{% endif %}">
+                {% if s.tersedia %}{{ s.sisa }}/{{ s.maks }}{% else %}Penuh{% endif %}
+              </span>
+            </div>
+            <div class="mm-quota-track">
+              <div class="mm-quota-fill {% if not s.tersedia %}is-full{% endif %}" style="width: {{ s.persen }}%;"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="mm-hero-frame">
+      <img src="{{ url_for('static', filename='img/nasi-lemak.webp') }}" alt="Menu katering rumahan MealMate">
+    </div>
+  </div>
+</section>
+
+<section class="mb-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 pb-2 border-bottom">
+    <div>
+      <div class="mm-eyebrow">Jadwal Masak Hari Ini</div>
+      <h2 class="mm-section-title mb-0">Menu {{ hari_ini_label }}</h2>
+    </div>
+    <span class="small text-secondary">Slot Pagi, Siang, dan Malam</span>
+  </div>
+
+  {% if menu_hari_ini %}
+    <div class="row g-4">
+      {% for item in menu_hari_ini %}
+        <div class="col-md-4">
+          <article class="mm-card h-100 d-flex flex-column">
+            <div class="mm-menu-photo-wrap">
+              <img src="{{ url_for('static', filename='img/' ~ (item.image or 'nasi-lemak.webp')) }}" alt="{{ item.menu_name }}">
+            </div>
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <span class="small fw-bold text-uppercase mb-1" style="color: var(--mm-accent);">{{ slot_labels[item.slot] }}</span>
+              <h3 class="h5 fw-bold mb-2">{{ item.menu_name }}</h3>
+              <p class="small text-secondary mb-0 flex-grow-1">{{ item.description }}</p>
+            </div>
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="mm-card p-4 text-center">
+      <i class="bi bi-calendar-x fs-2 text-secondary"></i>
+      <p class="fw-semibold mt-2 mb-1">Belum ada jadwal menu untuk hari ini.</p>
+      <p class="small text-secondary mb-0">Admin dapat menambahkan menu &amp; jadwal melalui halaman Panel Admin.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section id="daftar-paket">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 pb-2 border-bottom">
+    <div>
+      <div class="mm-eyebrow">Pilihan Langganan</div>
+      <h2 class="mm-section-title mb-0">Paket Katering MealMate</h2>
+    </div>
+    <span class="small text-secondary">Kuota otomatis divalidasi sepanjang durasi paket</span>
+  </div>
+
+  {% if paket_list %}
+    <div class="row g-4">
+      {% for paket in paket_list %}
+        <div class="col-md-4">
+          <div class="mm-card p-4 h-100 d-flex flex-column">
+            <div class="mb-2">
+              <span class="mm-pill mm-pill-forest">{{ paket.duration_days }} Hari · {{ paket.applicable_days }}</span>
+            </div>
+            <h3 class="h4 fw-bold mb-1">{{ paket.package_name }}</h3>
+            <div class="fs-4 fw-bold font-mono-num mb-3" style="color: var(--mm-forest);">
+              {{ paket.price|rupiah }}
+            </div>
+            <p class="small text-secondary flex-grow-1 mb-4">{{ paket.description }}</p>
+            <a href="{{ url_for('pesan_paket', package_id=paket.package_id) }}" class="btn mm-btn-primary w-100">
+              Pesan Paket Ini <i class="bi bi-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="mm-card p-4 text-center">
+      <p class="fw-semibold mb-1">Belum ada paket langganan.</p>
+      <p class="small text-secondary mb-0">Jalankan <code>python seed.py</code> untuk mengisi data awal.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

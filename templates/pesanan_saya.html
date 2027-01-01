@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Pesanan Saya — MealMate{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <div class="mm-eyebrow">Riwayat Langganan</div>
+    <h1 class="mm-section-title mb-0">Pesanan Saya</h1>
+  </div>
+  <a href="{{ url_for('beranda') }}#daftar-paket" class="btn mm-btn-primary px-3" style="min-height: 40px;">
+    <i class="bi bi-plus-lg"></i>Pesan Paket Baru
+  </a>
+</div>
+
+{% if daftar_pesanan %}
+  <div class="d-flex flex-column gap-3">
+    {% for p in daftar_pesanan %}
+      <div class="mm-card p-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="font-mono-num fw-bold text-secondary small">#ORD-{{ '%04d'|format(p.order_id) }}</span>
+              {% if p.status == 'Aktif' %}
+                <span class="mm-pill bg-success-subtle text-success">{{ p.status }}</span>
+              {% elif p.status == 'Menunggu Verifikasi' %}
+                <span class="mm-pill bg-info-subtle text-info-emphasis">{{ p.status }}</span>
+              {% elif p.status == 'Belum Dibayar' %}
+                <span class="mm-pill bg-warning-subtle text-warning-emphasis">{{ p.status }}</span>
+              {% elif p.status == 'Selesai' %}
+                <span class="mm-pill bg-secondary-subtle text-secondary">{{ p.status }}</span>
+              {% else %}
+                <span class="mm-pill bg-danger-subtle text-danger">{{ p.status }}</span>
+              {% endif %}
+            </div>
+            <h2 class="h5 fw-bold mb-1">{{ p.package_name }}</h2>
+            <div class="small text-secondary">
+              Slot <strong>{{ p.slot }}</strong> ·
+              <span class="font-mono-num">{{ p.start_date|tgl_id }} – {{ p.end_date|tgl_id }}</span>
+            </div>
+            <div class="small text-secondary mt-1">{{ p.delivery_address }}</div>
+            {% if p.status == 'Ditolak' and p.rejection_reason %}
+              <div class="small text-danger mt-1">Alasan penolakan: {{ p.rejection_reason }}</div>
+            {% endif %}
+          </div>
+
+          <div class="d-flex flex-column align-items-md-end gap-2">
+            <div class="text-md-end">
+              <div class="small text-secondary">Total Pembayaran</div>
+              <div class="fs-5 fw-bold font-mono-num" style="color: var(--mm-forest);">{{ p.total_price|rupiah }}</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              {% if p.status == 'Belum Dibayar' %}
+                <a href="{{ url_for('bayar_pesanan', order_id=p.order_id) }}" class="btn mm-btn-accent px-3" style="min-height: 38px;">Bayar</a>
+                <form method="post" action="{{ url_for('batalkan_pesanan', order_id=p.order_id) }}" onsubmit="return confirm('Batalkan pesanan ini?');">
+                  <button type="submit" class="btn btn-outline-danger btn-sm px-3 py-2">Batalkan</button>
+                </form>
+              {% elif p.status == 'Ditolak' %}
+                <a href="{{ url_for('bayar_pesanan', order_id=p.order_id) }}" class="btn btn-outline-warning btn-sm px-3 py-2">Unggah Ulang</a>
+              {% elif p.payment_proof %}
+                <a href="{{ url_for('static', filename='uploads/' ~ p.payment_proof) }}" target="_blank" class="btn mm-btn-outline btn-sm px-3">Lihat Bukti</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="mm-card p-5 text-center">
+    <i class="bi bi-bag-x fs-1 text-secondary"></i>
+    <h2 class="h5 fw-bold mt-3 mb-1">Belum ada pesanan langganan</h2>
+    <p class="small text-secondary mb-3">Pilih paket katering harian untuk mulai berlangganan.</p>
+    <a href="{{ url_for('beranda') }}#daftar-paket" class="btn mm-btn-primary px-4">Lihat Paket Langganan</a>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Pembayaran #ORD-{{ '%04d'|format(pesanan.order_id) }} — MealMate{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('pesanan_saya') }}" class="text-decoration-none small fw-semibold text-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Ke Pesanan Saya
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="mm-card p-4 h-100">
+      <div class="mm-eyebrow mb-1">Langkah 2 dari 2 · Transfer Bank</div>
+      <h1 class="h4 fw-bold mb-3">Pembayaran #ORD-{{ '%04d'|format(pesanan.order_id) }}</h1>
+
+      <div class="p-3 rounded-3 mb-3" style="background: var(--mm-mint-soft);">
+        <div class="small text-secondary">Total yang harus ditransfer</div>
+        <div class="fs-3 fw-bold font-mono-num" style="color: var(--mm-forest);">{{ pesanan.total_price|rupiah }}</div>
+      </div>
+
+      <h2 class="h6 fw-bold mb-2">Rekening Tujuan Transfer</h2>
+      <div class="d-flex flex-column gap-2 mb-3">
+        {% for bank in rekening_bank %}
+          <div class="p-3 rounded-3 border bg-white d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-bold">{{ bank.bank }}</div>
+              <div class="small text-secondary">a.n. {{ bank.atas_nama }}</div>
+            </div>
+            <div class="font-mono-num fw-bold">{{ bank.nomor }}</div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <dl class="row small mb-0 pt-2 border-top">
+        <dt class="col-5 text-secondary">Paket</dt>
+        <dd class="col-7 text-end fw-semibold">{{ pesanan.package_name }}</dd>
+        <dt class="col-5 text-secondary">Jadwal</dt>
+        <dd class="col-7 text-end font-mono-num">{{ pesanan.start_date|tgl_id }} – {{ pesanan.end_date|tgl_id }}</dd>
+        <dt class="col-5 text-secondary">Slot Antar</dt>
+        <dd class="col-7 text-end fw-semibold">{{ pesanan.slot }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="mm-card p-4 h-100">
+      <h2 class="h4 fw-bold mb-3">Unggah Bukti Transfer</h2>
+
+      {% if pesanan.status == 'Ditolak' and pesanan.rejection_reason %}
+        <div class="alert alert-warning small">
+          <strong>Bukti sebelumnya ditolak:</strong> {{ pesanan.rejection_reason }}
+        </div>
+      {% endif %}
+
+      {% if bisa_unggah %}
+        <form method="post" enctype="multipart/form-data">
+          <div class="mb-3">
+            <label for="payment_proof" class="form-label fw-semibold">Pilih File Bukti Transfer (JPG / PNG, maks. 2 MB)</label>
+            <input type="file" id="payment_proof" name="payment_proof" class="form-control" accept="image/png,image/jpeg" required>
+          </div>
+          <button type="submit" class="btn mm-btn-primary w-100">
+            <i class="bi bi-cloud-arrow-up"></i>Kirim Bukti Pembayaran
+          </button>
+        </form>
+      {% else %}
+        <div class="alert alert-secondary mb-0">
+          {% if pesan_kuota_habis %}
+            <strong>Unggah ulang ditutup:</strong> {{ pesan_kuota_habis }}
+          {% else %}
+            Status pesanan saat ini adalah <strong>{{ pesanan.status }}</strong>.
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

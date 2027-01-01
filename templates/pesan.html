@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Pesan {{ paket.package_name }} — MealMate{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('beranda') }}" class="text-decoration-none small fw-semibold text-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Kembali ke Daftar Paket
+  </a>
+</div>
+
+<div class="row g-4 align-items-start">
+  <div class="col-lg-7">
+    <div class="mm-card p-4">
+      <div class="mm-eyebrow mb-1">Langkah 1 dari 2 · Atur Jadwal &amp; Alamat</div>
+      <h1 class="h3 fw-bold mb-3">Detail Pengantaran Langganan</h1>
+
+      <form method="post">
+        <div class="mb-3">
+          <label for="start_date" class="form-label fw-semibold">Tanggal Mulai Langganan</label>
+          <input type="date" id="start_date" name="start_date" class="form-control" min="{{ min_date }}" value="{{ tanggal_terpilih }}" required>
+          <div class="form-text">
+            Minimal besok (H+1). {% if paket.applicable_days == 'Senin-Jumat' %}Khusus hari Senin - Jumat.{% endif %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="slot" class="form-label fw-semibold">Slot Waktu Pengantaran</label>
+          <select id="slot" name="slot" class="form-select" required>
+            {% for s in ketersediaan_slot %}
+              <option value="{{ s.slot }}" {% if not s.tersedia %}disabled{% endif %}>
+                {{ s.label }} — {% if s.tersedia %}Sisa {{ s.sisa_terkecil }} porsi{% else %}Penuh (0 porsi){% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mm-quota-meter mb-3">
+          <div class="small fw-bold text-uppercase text-secondary mb-2">
+            Sisa Kuota Terendah Sepanjang Paket (Mulai <span id="preview-start-label">{{ tanggal_terpilih_label }}</span>)
+          </div>
+          <div class="row g-2" id="slot-availability-cards">
+            {% for s in ketersediaan_slot %}
+              <div class="col-4">
+                <div class="p-2 rounded-3 border bg-white text-center">
+                  <div class="small fw-bold">{{ s.slot }}</div>
+                  <div class="small font-mono-num {% if s.tersedia %}text-success fw-semibold{% else %}text-danger fw-bold{% endif %}">
+                    {% if s.tersedia %}Sisa {{ s.sisa_terkecil }}/{{ s.maks_porsi }}{% else %}Penuh{% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="delivery_address" class="form-label fw-semibold">Alamat Pengantaran Lengkap</label>
+          <textarea id="delivery_address" name="delivery_address" rows="3" class="form-control" placeholder="Contoh: Jl. Ahmad Yani No. 14, Batam Center (dekat gerbang utama)" required></textarea>
+        </div>
+
+        <div class="mb-4">
+          <label for="notes" class="form-label fw-semibold">Catatan Tambahan (Opsional)</label>
+          <input type="text" id="notes" name="notes" class="form-control" maxlength="255" placeholder="Contoh: Tidak pakai sambal, titip di resepsionis">
+        </div>
+
+        <button type="submit" class="btn mm-btn-accent w-100">
+          Buat Pesanan &amp; Lanjut Bayar <i class="bi bi-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="mm-card p-4">
+      <div class="mm-eyebrow mb-1">Ringkasan Paket</div>
+      <h2 class="h4 fw-bold mb-2">{{ paket.package_name }}</h2>
+      <p class="small text-secondary mb-3">{{ paket.description }}</p>
+
+      <dl class="row small mb-3">
+        <dt class="col-5 text-secondary">Durasi</dt>
+        <dd class="col-7 text-end fw-semibold">{{ paket.duration_days }} Hari</dd>
+        <dt class="col-5 text-secondary">Hari Berlaku</dt>
+        <dd class="col-7 text-end fw-semibold">{{ paket.applicable_days }}</dd>
+        <dt class="col-5 text-secondary">Perkiraan Selesai</dt>
+        <dd class="col-7 text-end fw-semibold font-mono-num" id="preview-end-date">
+          {{ ketersediaan_slot[0].tanggal_selesai|tgl_id }}
+        </dd>
+      </dl>
+
+      <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+        <span class="fw-bold">Total Pembayaran</span>
+        <span class="fs-4 fw-bold font-mono-num" style="color: var(--mm-forest);">{{ paket.price|rupiah }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const inputTgl = document.getElementById("start_date");
+    const selectSlot = document.getElementById("slot");
+    const cardsEl = document.getElementById("slot-availability-cards");
+    const endEl = document.getElementById("preview-end-date");
+    const startLabel = document.getElementById("preview-start-label");
+    const apiUrl = "{{ url_for('api_kuota', package_id=paket.package_id) }}";
+
+    if (!inputTgl || !selectSlot) return;
+
+    inputTgl.addEventListener("change", async function () {
+      if (!inputTgl.value) return;
+      try {
+        const res = await fetch(`${apiUrl}?start_date=${encodeURIComponent(inputTgl.value)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.ok) return;
+
+        startLabel.textContent = data.tanggal_label;
+        if (data.slots.length > 0 && endEl) {
+          endEl.textContent = data.slots[0].tanggal_selesai_label;
+        }
+
+        Array.from(selectSlot.options).forEach((opt) => {
+          const info = data.slots.find((s) => s.slot === opt.value);
+          if (!info) return;
+          opt.disabled = !info.tersedia;
+          opt.textContent = info.tersedia
+            ? `${info.label} — Sisa ${info.sisa_terkecil} porsi`
+            : `${info.label} — Penuh (0 porsi)`;
+        });
+
+        cardsEl.innerHTML = data.slots.map((s) => `
+          <div class="col-4">
+            <div class="p-2 rounded-3 border bg-white text-center">
+              <div class="small fw-bold">${s.slot}</div>
+              <div class="small font-mono-num ${s.tersedia ? 'text-success fw-semibold' : 'text-danger fw-bold'}">
+                ${s.tersedia ? `Sisa ${s.sisa_terkecil}/${s.maks_porsi}` : 'Penuh'}
+              </div>
+            </div>
+          </div>
+        `).join("");
+      } catch (err) {
+      }
+    });
+  })();
+</script>
+{% endblock %}

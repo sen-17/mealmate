@@ -1,0 +1,79 @@
+/vendor/
+composer.phar
+
+.env
+.env.local
+.env.*.local
+app/config/credentials.*
+
+.phpunit.result.cache
+.phpunit.cache/
+/build/
+/docs/
+public/assets/img/menu_*
+public/assets/img/package_*
+public/assets/img/pkg_*
+public/assets/img/pay_*
+public/assets/img/img_*
+
+.php_cs.cache
+.php-cs-fixer.cache
+
+*.log
+/var/cache/
+/var/logs/
+
+.idea/
+*.iml
+*.iws
+
+.vscode/
+
+*.sublime-workspace
+*~
+*.swp
+
+.DS_Store
+
+Thumbs.db
+desktop.ini
+
+fiveserver.config.js
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Linters & type checkers
+.mypy_cache/
+.ruff_cache/
+
+# IDEs & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
