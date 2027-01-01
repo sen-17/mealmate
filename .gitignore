@@ -39,3 +39,6 @@ Thumbs.db
 desktop.ini
 
 fiveserver.config.js
+
+.venv
+__pycache__

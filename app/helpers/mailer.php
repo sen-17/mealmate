@@ -97,7 +97,6 @@ function sendPasswordResetEmail(string $toEmail, string $toName, string $resetLi
     $responseBody = curl_exec($ch);
     $curlErr = curl_error($ch);
     $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     if ($responseBody === false || $curlErr !== '') {
         error_log('Brevo API cURL error: ' . $curlErr);
