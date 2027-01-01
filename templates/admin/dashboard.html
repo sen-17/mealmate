@@ -1,0 +1,83 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Dashboard Admin — MealMate{% endblock %}
+
+{% block admin_content %}
+<div class="small text-secondary mb-3">{{ hari_ini_label }}</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="mm-card admin-stat p-3 h-100">
+      <div class="small text-secondary">Total Pesanan</div>
+      <div class="fs-3 fw-bold font-mono-num">{{ ringkasan.total_pesanan }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="mm-card admin-stat p-3 h-100">
+      <div class="small text-secondary">Perlu Verifikasi</div>
+      <div class="fs-3 fw-bold font-mono-num" style="color: var(--mm-accent);">{{ ringkasan.perlu_verifikasi }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="mm-card admin-stat p-3 h-100">
+      <div class="small text-secondary">Langganan Aktif</div>
+      <div class="fs-3 fw-bold font-mono-num text-success">{{ ringkasan.sedang_aktif }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="mm-card admin-stat p-3 h-100">
+      <div class="small text-secondary">Total Pendapatan</div>
+      <div class="fs-4 fw-bold font-mono-num" style="color: var(--mm-forest);">{{ ringkasan.total_pendapatan|rupiah }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <section class="mm-card p-4 h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 fw-bold mb-0">Menunggu Verifikasi Pembayaran</h2>
+        <a href="{{ url_for('admin.orders', status='Menunggu Verifikasi') }}" class="small fw-semibold text-decoration-none" style="color: var(--mm-forest);">Lihat semua <i class="bi bi-arrow-right"></i></a>
+      </div>
+      {% if pesanan_pending %}
+        <div class="d-flex flex-column gap-2">
+          {% for p in pesanan_pending %}
+            <a href="{{ url_for('admin.order_detail', order_id=p.order_id) }}" class="admin-list-row d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 rounded-3 border text-decoration-none text-reset">
+              <div>
+                <div class="fw-semibold small">#ORD-{{ '%04d'|format(p.order_id) }} · {{ p.customer_name }}</div>
+                <div class="small text-secondary">{{ p.package_name }} · {{ p.start_date|tgl_id }} · Slot {{ p.slot }}</div>
+              </div>
+              <span class="font-mono-num fw-bold small">{{ p.total_price|rupiah }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-secondary small py-3">Tidak ada pesanan yang menunggu verifikasi.</div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-lg-5">
+    <section class="mm-card p-4 h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 fw-bold mb-0">Pesanan Terbaru</h2>
+        <a href="{{ url_for('admin.orders') }}" class="small fw-semibold text-decoration-none" style="color: var(--mm-forest);">Semua pesanan <i class="bi bi-arrow-right"></i></a>
+      </div>
+      {% if pesanan_terbaru %}
+        <div class="d-flex flex-column gap-2">
+          {% for p in pesanan_terbaru %}
+            <a href="{{ url_for('admin.order_detail', order_id=p.order_id) }}" class="admin-list-row d-flex justify-content-between align-items-center gap-2 p-3 rounded-3 border text-decoration-none text-reset">
+              <div>
+                <div class="fw-semibold small">#ORD-{{ '%04d'|format(p.order_id) }} · {{ p.customer_name }}</div>
+                <div class="small text-secondary">{{ p.package_name }}</div>
+              </div>
+              <span class="admin-badge">{{ p.status }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-secondary small py-3">Belum ada pesanan.</div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+{% block admin_content %}{% endblock %}
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Daftar Pesanan Admin — MealMate{% endblock %}
+
+{% block admin_content %}
+<section class="mm-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h2 class="h5 fw-bold mb-0">Daftar Pesanan</h2>
+    <form method="get" class="admin-filter-form d-flex flex-wrap gap-2">
+      <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Cari kode, nama, paket, telepon..." maxlength="100">
+      <select name="status" class="form-select form-select-sm">
+        <option value="Semua" {% if status_filter == 'Semua' %}selected{% endif %}>Status: Semua</option>
+        {% for st in daftar_status %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>Status: {{ st }}</option>
+        {% endfor %}
+      </select>
+      <select name="slot" class="form-select form-select-sm">
+        <option value="Semua" {% if slot_filter == 'Semua' %}selected{% endif %}>Slot: Semua</option>
+        {% for sl in slot_labels %}
+          <option value="{{ sl }}" {% if slot_filter == sl %}selected{% endif %}>Slot: {{ sl }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn mm-btn-outline btn-sm px-3">Terapkan</button>
+      {% if q or status_filter != 'Semua' or slot_filter != 'Semua' %}
+        <a href="{{ url_for('admin.orders') }}" class="btn btn-outline-secondary btn-sm px-3">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if pesanan_list %}
+    <div class="table-responsive">
+      <table class="table mm-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Pelanggan</th>
+            <th>Paket &amp; Slot</th>
+            <th>Jadwal</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Bukti</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in pesanan_list %}
+            <tr>
+              <td class="font-mono-num fw-bold small">
+                <a href="{{ url_for('admin.order_detail', order_id=p.order_id) }}" class="text-decoration-none" style="color: var(--mm-forest);">#ORD-{{ '%04d'|format(p.order_id) }}</a>
+              </td>
+              <td>
+                <div class="fw-semibold small">{{ p.customer_name }}</div>
+                <div class="text-secondary" style="font-size: 0.78rem;">{{ p.customer_phone or p.customer_email }}</div>
+              </td>
+              <td>
+                <div class="fw-semibold small">{{ p.package_name }}</div>
+                <span class="mm-pill mm-pill-forest">{{ p.slot }}</span>
+              </td>
+              <td class="font-mono-num small text-nowrap">{{ p.start_date|tgl_id }}<br>{{ p.end_date|tgl_id }}</td>
+              <td class="font-mono-num fw-semibold small text-nowrap">{{ p.total_price|rupiah }}</td>
+              <td><span class="admin-badge">{{ p.status }}</span></td>
+              <td>
+                {% if p.payment_proof %}
+                  <a href="{{ url_for('static', filename='uploads/' ~ p.payment_proof) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Lihat</a>
+                {% else %}
+                  <span class="small text-secondary">-</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                {% if p.status == 'Menunggu Verifikasi' %}
+                  <form method="post" action="{{ url_for('admin.ubah_status', order_id=p.order_id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="approve">
+                    <button type="submit" class="btn btn-sm btn-success">Terima</button>
+                  </form>
+                {% elif p.status == 'Aktif' %}
+                  <form method="post" action="{{ url_for('admin.ubah_status', order_id=p.order_id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="complete">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Selesai</button>
+                  </form>
+                {% endif %}
+                <a href="{{ url_for('admin.order_detail', order_id=p.order_id) }}" class="btn btn-sm admin-detail-btn">Detail</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 mt-2 border-top">
+      <span class="small text-secondary">Menampilkan {{ pagination.mulai }}–{{ pagination.selesai }} dari {{ pagination.total }} pesanan</span>
+      {% if pagination.total_halaman > 1 %}
+        <div class="d-flex gap-1">
+          {% for nomor in pagination.nomor %}
+            <a href="{{ url_for('admin.orders', q=q, status=status_filter, slot=slot_filter, p=nomor) }}" class="btn btn-sm {% if nomor == pagination.halaman %}btn-success text-white{% else %}btn-outline-secondary{% endif %}">{{ nomor }}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="text-center py-5 text-secondary small">Belum ada pesanan yang sesuai filter.</div>
+  {% endif %}
+</section>
+{% endblock %}

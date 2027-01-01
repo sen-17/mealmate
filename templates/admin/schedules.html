@@ -1,0 +1,120 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Jadwal &amp; Kuota — MealMate{% endblock %}
+
+{% block admin_content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="mm-card p-4 mb-4">
+      <div class="mm-eyebrow mb-1">Pengaturan Dapur</div>
+      <h2 class="h5 fw-bold mb-3">Batas Kapasitas Slot</h2>
+      <form method="post" action="{{ url_for('admin.simpan_kuota') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% for slot in slot_labels %}
+          <div class="mb-3">
+            <label for="quota_{{ slot }}" class="form-label small fw-semibold">Maks. Porsi Slot {{ slot }}</label>
+            <input type="number" id="quota_{{ slot }}" name="quota_{{ slot }}" class="form-control font-mono-num" min="1" max="10000" value="{{ kapasitas[slot] }}" required>
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn mm-btn-primary w-100">Simpan Kapasitas</button>
+      </form>
+    </div>
+
+    <div class="mm-card p-4">
+      <div class="mm-eyebrow mb-1">Jadwal Harian</div>
+      <h2 class="h5 fw-bold mb-3">{% if jadwal_edit %}Ubah Jadwal{% else %}Tambah / Atur Jadwal{% endif %}</h2>
+      <form method="post" action="{{ url_for('admin.jadwal_simpan') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="original_date" value="{{ jadwal_edit.menu_date if jadwal_edit else '' }}">
+        <input type="hidden" name="original_slot" value="{{ jadwal_edit.slot if jadwal_edit else '' }}">
+        <div class="mb-3">
+          <label for="date" class="form-label small fw-semibold">Tanggal Penyajian</label>
+          <input type="date" id="date" name="date" class="form-control" value="{{ jadwal_edit.menu_date if jadwal_edit else hari_ini }}" required>
+        </div>
+        <div class="mb-3">
+          <label for="slot" class="form-label small fw-semibold">Slot Waktu</label>
+          <select id="slot" name="slot" class="form-select" required>
+            {% for s in slot_labels %}
+              <option value="{{ s }}" {% if jadwal_edit and jadwal_edit.slot == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-4">
+          <label for="menu_id" class="form-label small fw-semibold">Menu Disajikan</label>
+          <select id="menu_id" name="menu_id" class="form-select" required>
+            <option value="" disabled {% if not jadwal_edit %}selected{% endif %}>Pilih menu...</option>
+            {% for m in semua_menu %}
+              <option value="{{ m.menu_id }}" {% if jadwal_edit and jadwal_edit.menu_id == m.menu_id %}selected{% endif %}>{{ m.menu_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn mm-btn-primary flex-grow-1">Simpan Jadwal</button>
+          {% if jadwal_edit %}
+            <a href="{{ url_for('admin.schedules') }}" class="btn btn-outline-secondary">Batal</a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <section class="mm-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+        <h2 class="h5 fw-bold mb-0">Jadwal Menu</h2>
+        <span class="small text-secondary">{{ hari_ini_label }} — {{ batas_label }}</span>
+      </div>
+      <p class="small text-secondary mb-3">Menampilkan jadwal 14 hari ke depan (hari ini hingga {{ batas_label }}).</p>
+
+      {% if jadwal %}
+        <div class="table-responsive">
+          <table class="table mm-table align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Slot</th>
+                <th>Menu</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tanggal, baris in jadwal|groupby('menu_date') %}
+                {% for item in baris %}
+                  <tr>
+                    <td class="font-mono-num small text-nowrap">
+                      {% if loop.first %}{{ tanggal|tgl_id }}{% endif %}
+                    </td>
+                    <td><span class="mm-pill mm-pill-forest">{{ item.slot }}</span></td>
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        <img src="{{ url_for('static', filename='img/' ~ (item.image or 'nasi-lemak.webp')) }}" alt="{{ item.menu_name }}" class="admin-thumb rounded-2">
+                        <div>
+                          <div class="fw-semibold small">{{ item.menu_name }}</div>
+                          <div class="small text-secondary" style="font-size: 0.78rem;">{{ item.description }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="text-end text-nowrap">
+                      <a href="{{ url_for('admin.schedules', edit_date=tanggal, edit_slot=item.slot) }}#date" class="btn btn-sm admin-detail-btn"><i class="bi bi-pencil"></i></a>
+                      <form method="post" action="{{ url_for('admin.jadwal_hapus') }}" class="d-inline" onsubmit="return confirm('Hapus jadwal ini?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="date" value="{{ tanggal }}">
+                        <input type="hidden" name="slot" value="{{ item.slot }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center py-5 text-secondary small">
+          <i class="bi bi-calendar3 fs-1 d-block mb-2"></i>
+          Belum ada jadwal menu untuk 14 hari ke depan.
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

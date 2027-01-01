@@ -1,0 +1,33 @@
+<div class="admin-head mb-4">
+  <div>
+    <h1 class="mm-section-title mb-0">Hi, {{ session.get('user_name') or 'Admin' }}</h1>
+  </div>
+</div>
+
+<ul class="nav admin-tabs mb-4">
+  <li class="nav-item">
+    <a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">
+      <i class="bi bi-speedometer2 me-1"></i>Dashboard
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if request.endpoint in ('admin.orders', 'admin.order_detail', 'admin.ubah_status') %}active{% endif %}" href="{{ url_for('admin.orders') }}">
+      <i class="bi bi-receipt me-1"></i>Pesanan
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if request.endpoint in ('admin.menus', 'admin.menu_simpan', 'admin.menu_hapus') %}active{% endif %}" href="{{ url_for('admin.menus') }}">
+      <i class="bi bi-egg-fried me-1"></i>Menu
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if request.endpoint in ('admin.packages', 'admin.paket_simpan', 'admin.paket_hapus') %}active{% endif %}" href="{{ url_for('admin.packages') }}">
+      <i class="bi bi-box-seam me-1"></i>Paket
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if request.endpoint in ('admin.schedules', 'admin.jadwal_simpan', 'admin.jadwal_hapus', 'admin.simpan_kuota') %}active{% endif %}" href="{{ url_for('admin.schedules') }}">
+      <i class="bi bi-calendar3 me-1"></i>Jadwal &amp; Kuota
+    </a>
+  </li>
+</ul>
